@@ -74,6 +74,7 @@ footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 <!-- حساب المالك: يرى شقته فقط -->
 <main id="ownerApp" hidden>
 <section class="panel"><h2>حسابي</h2><div id="ownerBox"></div></section>
+<section class="panel"><h2>الصندوق</h2><div id="fundOwner"></div></section>
 </main>
 
 <!-- حساب السانديك ونائبه -->
@@ -95,6 +96,7 @@ footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 <div class="stat"><small>الواجبات غير المحصلة</small><strong id="unpaid"></strong></div>
 <div class="stat"><small>مجموع المصاريف</small><strong id="expensesTotal"></strong></div>
 <div class="stat"><small>الرصيد الشهري</small><strong id="balance"></strong></div>
+<div class="stat green"><small>الصندوق المراكم (حتى هذا الشهر)</small><strong id="fund"></strong></div>
 </div>
 </section>
 
@@ -139,6 +141,12 @@ footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 <div><label for="newExpenseAmount">المبلغ بالدرهم</label><input id="newExpenseAmount" type="number" min="0" placeholder="0"></div>
 <button id="addExpense">+ إضافة مصروف</button>
 </div>
+</section>
+
+<section class="panel">
+<h2>الصندوق حسب الأشهر</h2>
+<div id="fundStaff"></div>
+<div class="actions no-print"><button class="secondary" id="refreshFund">تحديث الصندوق</button></div>
 </section>
 
 <section class="panel">
@@ -213,12 +221,22 @@ async function route(session){
  curUser=session.user.id;
  try{
   const p=ok(await sb.from("profiles").select("*").eq("id",curUser).maybeSingle());
-  if(p&&p.role==="owner"){show("owner");await renderAccount(p.flat_id,$("ownerBox"))}
+  if(p&&p.role==="owner"){show("owner");await renderAccount(p.flat_id,$("ownerBox"));await loadFund($("fundOwner"))}
   else if(p&&(p.role==="syndic"||p.role==="deputy")){show("staff");await initStaff()}
   else{await sb.auth.signOut();curUser=null;show("login");$("loginErr").textContent="هذا الحساب غير مفعّل. اتصل بالمسؤول."}
  }catch(e){curUser=null;show("login");$("loginErr").textContent="تعذر التحميل: "+(e.message||e)}
 }
 sb.auth.onAuthStateChange((ev,s)=>{if(["INITIAL_SESSION","SIGNED_IN","SIGNED_OUT"].includes(ev))setTimeout(()=>route(s),0)});
+
+/* ---------- الصندوق ---------- */
+async function loadFund(box){
+ const rows=ok(await sb.rpc("monthly_summary")),last=rows[rows.length-1];
+ box.innerHTML=`<div class="grid" style="margin-bottom:12px"><div class="stat green"><small>الصندوق الحالي</small><strong>${money(last?last.fund:0)}</strong></div></div>
+ <div class="table-wrap"><table><thead><tr><th>الشهر</th><th>مجموع المصاريف</th><th>رصيد الشهر</th><th>الصندوق المراكم</th></tr></thead><tbody>${
+ rows.slice().reverse().map(r=>`<tr><td>${mLabel(r.month)}</td><td>${money(r.expenses)}</td><td style="color:${Number(r.balance)<0?"var(--red)":"var(--green)"}">${money(r.balance)}</td><td class="total">${money(r.fund)}</td></tr>`).join("")}</tbody></table></div>
+ <p class="note">الصندوق = مجموع أرصدة الأشهر السابقة (المداخيل ناقص المصاريف) يُضاف كل شهر إلى الذي يليه.</p>`;
+}
+$("refreshFund").addEventListener("click",()=>run(()=>loadFund($("fundStaff"))));
 
 /* ---------- حساب شقة (للمالك، ولعرض السانديك) ---------- */
 async function renderAccount(flatId,box){
@@ -250,6 +268,7 @@ async function initStaff(){
  $("month").max=cur;if(!$("month").value)$("month").value=cur;
  await loadMonth();
  await initGrid();
+ await loadFund($("fundStaff"));
  if(flats.length)await renderAccount(flats[0].id,$("flatAccount"));
 }
 $("flatPick").addEventListener("change",()=>{$("pwResult").textContent="";run(()=>renderAccount($("flatPick").value,$("flatAccount")))});
@@ -282,6 +301,7 @@ async function loadMonth(){
   sb.from("flat_payments").select("flat_id").eq("month",monthKey).then(ok),
   sb.from("expenses").select("*").eq("month",monthKey).order("id").then(ok)]);
  S={fee:Number(m.fee),notes:m.notes||"",paid:new Set(p.map(x=>x.flat_id)),expenses:e};
+ const fr=ok(await sb.rpc("monthly_summary")),bf=fr.filter(r=>r.month<monthKey);S.prevFund=bf.length?Number(bf[bf.length-1].fund):0;
  $("fee").value=S.fee;$("notes").value=S.notes;
  renderFlats();renderExpenses();renderTotals();say("");
 }
@@ -404,6 +424,7 @@ function renderTotals(){
  $("fixedTotal").textContent=money(sum("fixed"));$("variableTotal").textContent=money(sum("variable"));
  $("expensesTotal").textContent=money(exp);$("expenseFooter").textContent=money(exp);
  $("balance").textContent=money(bal);$("balance").style.color=bal<0?"#bd3e45":"#16845b";
+ $("fund").textContent=money((S.prevFund||0)+bal);
 }
 
 /* ---------- طباعة وتصدير ---------- */
