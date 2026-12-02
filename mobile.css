@@ -31,3 +31,6 @@ body[data-tab-active="summary"] [data-tab="summary"],
 body[data-tab-active="pay"] [data-tab="pay"],
 body[data-tab-active="exp"] [data-tab="exp"],
 body[data-tab-active="more"] [data-tab="more"]{display:block}
+
+[hidden]{display:none!important}
+[inert]{opacity:.85}
