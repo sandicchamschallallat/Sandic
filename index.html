@@ -138,8 +138,8 @@ footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // ضع هنا بيانات مشروعك من Supabase > Project Settings > API (المفتاح anon عام ومحمي بقواعد RLS)
-const SUPABASE_URL="https://YOUR-PROJECT.supabase.co";
-const SUPABASE_KEY="YOUR-ANON-KEY";
+const SUPABASE_URL="https://jhejytqldelakzpcuzlf.supabase.co";
+const SUPABASE_KEY="sb_publishable_m7XJK7jc9ved_4GY9rCQng_kjJ7KoxO";
 const DOMAIN="shams-chlalat.app"; // يطابق DOMAIN في admin/create-accounts.mjs
 
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -313,102 +313,6 @@ $("print").addEventListener("click",()=>window.print());
 $("csv").addEventListener("click",()=>{
  const rows=[["العمارة","الشقة","المالك","الحالة","المبلغ"]];
  flats.forEach(f=>{const p=S.paid.has(f.id);rows.push([f.building,f.number,f.owner_name,p?"مؤدية":"غير مؤدية",p?S.fee:0])});
- const a=document.createElement("a"),url=URL.createObjectURL(new Blob(["\uFEFF"+rows.map(r=>r.join(";")).join("\n")],{type:"text/csv;charset=utf-8"}));
- a.href=url;a.download="shams-chlalat-"+monthKey+".csv";a.click();URL.revokeObjectURL(url);
-});
-</script>
-</body>
-</html>
-er("change",()=>run(loadMonth));
-$("fee").addEventListener("change",()=>run(async()=>{
- S.fee=Math.max(0,Number($("fee").value)||0);
- ok(await sb.from("month_records").update({fee:S.fee}).eq("month",monthKey));renderTotals();say("تم الحفظ.");}));
-$("notes").addEventListener("change",()=>run(async()=>{
- ok(await sb.from("month_records").update({notes:$("notes").value}).eq("month",monthKey));say("تم حفظ الملاحظات.");}));
-
-/* ---------- العمارات ---------- */
-function renderBuildings(){
- const body=$("buildingsRows");body.innerHTML="";
- S.buildings.forEach(b=>{
-  const tr=document.createElement("tr");
-  tr.innerHTML=`<td>عمارة ${b.code}</td>
-  <td><input type="number" min="0" aria-label="عدد شقق العمارة ${b.code}" data-b="${b.code}" data-f="flats" value="${b.flats}"></td>
-  <td><input type="number" min="0" aria-label="الشقق المؤدية في العمارة ${b.code}" data-b="${b.code}" data-f="paid" value="${S.paid[b.code]||0}"></td>
-  <td id="unpaid-${b.code}"></td><td id="income-${b.code}"></td>`;
-  body.appendChild(tr);
- });
- body.querySelectorAll("input").forEach(inp=>inp.addEventListener("change",()=>run(async()=>{
-  const code=inp.dataset.b,b=S.buildings.find(x=>x.code===code),v=Math.max(0,Math.floor(Number(inp.value)||0));
-  if(inp.dataset.f==="flats"){
-   b.flats=v;ok(await sb.from("buildings").update({flats:v}).eq("code",code));
-   if((S.paid[code]||0)>v){S.paid[code]=v;ok(await sb.from("payments").upsert({month:monthKey,building:code,paid:v}));}
-  }else{
-   S.paid[code]=Math.min(v,b.flats);
-   ok(await sb.from("payments").upsert({month:monthKey,building:code,paid:S.paid[code]}));
-  }
-  renderBuildings();renderTotals();say("تم الحفظ.");
- })));
-}
-async function setAllPaid(full){
- const rows=S.buildings.map(b=>({month:monthKey,building:b.code,paid:full?b.flats:0}));
- ok(await sb.from("payments").upsert(rows));
- rows.forEach(r=>S.paid[r.building]=r.paid);renderBuildings();renderTotals();
- say(full?"تم تحديد جميع الشقق مؤدية.":"تم إلغاء أداء جميع الشقق.");
-}
-$("markAllPaid").addEventListener("click",()=>run(()=>setAllPaid(true)));
-$("clearAllPaid").addEventListener("click",()=>{if(confirm("تصفير الشقق المؤدية في جميع العمارات لهذا الشهر؟"))run(()=>setAllPaid(false))});
-
-/* ---------- المصاريف ---------- */
-function renderExpenses(){
- const fixedBody=$("fixedRows"),varBody=$("variableRows");fixedBody.innerHTML="";varBody.innerHTML="";
- S.expenses.forEach(e=>{
-  const body=e.kind==="variable"?varBody:fixedBody;
-  const tr=document.createElement("tr");
-  tr.innerHTML=`<td><input aria-label="بيان المصروف" data-id="${e.id}" data-f="name"></td>
-  <td><input aria-label="مبلغ المصروف" type="number" min="0" data-id="${e.id}" data-f="amount" value="${Number(e.amount)||0}"></td>
-  <td class="no-print"><button class="danger" data-del="${e.id}">حذف</button></td>`;
-  tr.querySelector("[data-f=name]").value=e.name;
-  body.appendChild(tr);
- });
- document.querySelectorAll("#fixedRows input,#variableRows input").forEach(inp=>inp.addEventListener("change",()=>run(async()=>{
-  const e=S.expenses.find(x=>x.id==inp.dataset.id),f=inp.dataset.f;
-  e[f]=f==="amount"?Math.max(0,Number(inp.value)||0):inp.value;
-  ok(await sb.from("expenses").update({[f]:e[f]}).eq("id",e.id));renderTotals();say("تم الحفظ.");
- })));
- document.querySelectorAll("#fixedRows [data-del],#variableRows [data-del]").forEach(btn=>btn.addEventListener("click",()=>run(async()=>{
-  ok(await sb.from("expenses").delete().eq("id",btn.dataset.del));
-  S.expenses=S.expenses.filter(x=>x.id!=btn.dataset.del);renderExpenses();renderTotals();say("تم الحذف.");
- })));
-}
-$("addExpense").addEventListener("click",()=>run(async()=>{
- const name=$("newExpenseName").value.trim(),amount=Math.max(0,Number($("newExpenseAmount").value)||0);
- if(!name){$("newExpenseName").focus();return}
- const row=ok(await sb.from("expenses").insert({month:monthKey,name,amount,kind:$("newExpenseKind").value}).select().single());
- S.expenses.push(row);$("newExpenseName").value="";$("newExpenseAmount").value="";
- renderExpenses();renderTotals();say("تمت الإضافة.");
-}));
-
-/* ---------- المجاميع ---------- */
-function renderTotals(){
- let flats=0,paid=0;
- S.buildings.forEach(b=>{
-  const p=Math.min(b.flats,S.paid[b.code]||0);flats+=b.flats;paid+=p;
-  $("unpaid-"+b.code).textContent=b.flats-p;$("income-"+b.code).textContent=money(p*S.fee);
- });
- const income=paid*S.fee,exp=S.expenses.reduce((s,e)=>s+(Number(e.amount)||0),0),bal=income-exp;
- $("flatsSum").textContent=flats;$("paidSum").textContent=paid;$("unpaidSum").textContent=flats-paid;$("incomeSum").textContent=money(income);
- $("expected").textContent=money(flats*S.fee);$("collected").textContent=money(income);$("unpaid").textContent=money((flats-paid)*S.fee);
- const sum=k=>S.expenses.filter(e=>e.kind===k).reduce((s,e)=>s+(Number(e.amount)||0),0);
- $("fixedTotal").textContent=money(sum("fixed"));$("variableTotal").textContent=money(sum("variable"));
- $("expensesTotal").textContent=money(exp);$("expenseFooter").textContent=money(exp);
- $("balance").textContent=money(bal);$("balance").style.color=bal<0?"#bd3e45":"#16845b";
-}
-
-/* ---------- طباعة وتصدير ---------- */
-$("print").addEventListener("click",()=>window.print());
-$("csv").addEventListener("click",()=>{
- const rows=[["العمارة","عدد الشقق","الشقق المؤدية","الشقق غير المؤدية","المبلغ المحصل"]];
- S.buildings.forEach(b=>{const p=Math.min(b.flats,S.paid[b.code]||0);rows.push([b.code,b.flats,p,b.flats-p,p*S.fee])});
  const a=document.createElement("a"),url=URL.createObjectURL(new Blob(["\uFEFF"+rows.map(r=>r.join(";")).join("\n")],{type:"text/csv;charset=utf-8"}));
  a.href=url;a.download="shams-chlalat-"+monthKey+".csv";a.click();URL.revokeObjectURL(url);
 });
