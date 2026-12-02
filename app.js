@@ -234,7 +234,7 @@ function seasonMonths(y){const out=[];for(let i=0;i<12;i++){const m=8+i,yy=m>12?
 async function initGrid(){
  $("gridBld").innerHTML=[...new Set(flats.map(f=>f.building))].map(c=>`<option>${esc(c)}</option>`).join("");
  const d=new Date(),cur=d.getMonth()+1>=8?d.getFullYear():d.getFullYear()-1;let o="";
- for(let y=2024;y<=cur;y++)o+=`<option value="${y}">${MONTHS[7]} ${y} — ${MONTHS[6]} ${y+1}</option>`;
+ for(let y=2024;y<=2034;y++)o+=`<option value="${y}">${MONTHS[7]} ${y} — ${MONTHS[6]} ${y+1}</option>`;
  $("gridSeason").innerHTML=o;$("gridSeason").value=cur;await loadGrid();
 }
 async function loadGrid(){
