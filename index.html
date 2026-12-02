@@ -9,7 +9,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#1e2935;font-family:Tahoma,Arial,sans-serif;line-height:1.6}
 header{background:linear-gradient(120deg,#17324d,#246b9b);color:#fff;padding:22px 16px;text-align:center;position:relative}
 header h1{margin:0;font-size:24px}header p{margin:6px 0 0;color:#e2edf5}
-#logout{position:absolute;left:12px;top:12px;padding:6px 10px;font-size:13px}
+#logout,#changePw{position:absolute;left:12px;padding:6px 10px;font-size:13px}#logout{top:12px}#changePw{top:50px}
 main{max-width:1100px;margin:20px auto;padding:0 14px}
 .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:17px;margin-bottom:16px}
 h2{font-size:18px;color:var(--navy);margin:0 0 13px}
@@ -44,6 +44,7 @@ footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 <h1>تطبيق تدبير السانديك</h1>
 <p>إقامة شمس الشلالات — تتبع المداخيل والمصاريف والواجبات الشهرية</p>
 <button class="secondary no-print" id="logout" hidden>تسجيل الخروج</button>
+<button class="secondary no-print" id="changePw" hidden>تغيير كلمة المرور</button>
 </header>
 
 <main id="login" hidden>
@@ -54,6 +55,18 @@ footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 <button id="loginBtn">دخول</button>
 <p class="note err" id="loginErr" aria-live="polite"></p>
 </div>
+</main>
+
+<main id="pwMain" hidden>
+<section class="panel">
+<h2>تغيير كلمة المرور</h2>
+<div class="grid">
+<div><label for="newPw">كلمة المرور الجديدة (6 أحرف على الأقل)</label><input id="newPw" type="password" autocomplete="new-password"></div>
+<div><label for="newPw2">أعد كتابتها</label><input id="newPw2" type="password" autocomplete="new-password"></div>
+</div>
+<div class="actions"><button id="savePw">حفظ كلمة المرور</button><button class="secondary" id="cancelPw">إغلاق</button></div>
+<p class="note" id="pwMsg" aria-live="polite"></p>
+</section>
 </main>
 
 <!-- حساب المالك: يرى شقته فقط -->
@@ -161,8 +174,19 @@ let monthKey="",flats=[],S={fee:100,notes:"",paid:new Set(),expenses:[]},curUser
 /* ---------- الدخول والأدوار ---------- */
 function show(which){
  $("login").hidden=which!=="login";$("ownerApp").hidden=which!=="owner";$("staffApp").hidden=which!=="staff";
- $("logout").hidden=which==="login";
+ $("logout").hidden=which==="login";$("changePw").hidden=which==="login";
+ if(which==="login")$("pwMain").hidden=true;
 }
+$("changePw").addEventListener("click",()=>{$("pwMain").hidden=!$("pwMain").hidden;$("pwMsg").textContent="";if(!$("pwMain").hidden)$("newPw").focus()});
+$("cancelPw").addEventListener("click",()=>{$("pwMain").hidden=true});
+$("savePw").addEventListener("click",async()=>{
+ const a=$("newPw").value,b=$("newPw2").value,m=$("pwMsg");
+ if(a.length<6){m.textContent="كلمة المرور قصيرة: 6 أحرف على الأقل.";return}
+ if(a!==b){m.textContent="كلمتا المرور غير متطابقتين.";return}
+ const {error}=await sb.auth.updateUser({password:a});
+ if(error){m.textContent=/different/i.test(error.message)?"اختر كلمة مرور مختلفة عن الحالية.":"تعذر الحفظ: "+error.message;return}
+ $("newPw").value="";$("newPw2").value="";m.textContent="تم تغيير كلمة المرور. استعملها في الدخول القادم.";
+});
 $("loginBtn").addEventListener("click",async()=>{
  $("loginErr").textContent="";
  const raw=$("email").value.trim(),email=raw.includes("@")?raw:raw.replace(/\s/g,"").toLowerCase()+"@"+DOMAIN;
