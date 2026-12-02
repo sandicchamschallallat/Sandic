@@ -47,3 +47,6 @@ footer{text-align:center;color:#7a8a99;padding:22px;font-size:12.5px}
 :focus-visible{outline:3px solid #f0b429;outline-offset:2px}
 @media(max-width:600px){header h1{font-size:21px}.panel{padding:15px;border-radius:15px}main{padding:0 10px}.stat strong{font-size:19px}}
 @media print{body{background:#fff}header{box-shadow:none;border-radius:0}.hbtns,button,.no-print{display:none!important}.panel{break-inside:avoid;box-shadow:none}main{max-width:none;margin:0}}
+
+[hidden]{display:none!important}
+[inert]{opacity:.85}
