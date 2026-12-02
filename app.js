@@ -15,7 +15,9 @@ function monthList(){const out=[],d=new Date(),ey=d.getFullYear(),em=d.getMonth(
  while(y<ey||(y===ey&&m<=em)){out.push(`${y}-${String(m).padStart(2,"0")}`);if(++m>12){m=1;y++}}return out}
 async function run(fn){try{await fn()}catch(e){say("خطأ: "+(e.message||e)+" — تحقق من الاتصال وحاول مجدداً.")}}
 
-let monthKey="",flats=[],S={fee:100,notes:"",paid:new Set(),expenses:[]},curUser=null;
+let monthKey="",flats=[],S={fee:100,notes:"",paid:new Set(),expenses:[]},curUser=null,curRole="";
+const ROLE_AR={syndic:"السانديك",deputy:"نائب السانديك"};
+function setWho(name,tail){$("who").textContent=[name,tail].filter(Boolean).join(" — ")}
 
 /* ---------- الدخول والأدوار ---------- */
 function show(which){
@@ -42,13 +44,16 @@ $("loginBtn").addEventListener("click",async()=>{
 $("password").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click()});
 $("logout").addEventListener("click",()=>sb.auth.signOut());
 async function route(session){
- if(!session){curUser=null;show("login");return}
+ if(!session){curUser=null;$("who").textContent="";show("login");return}
  if(curUser===session.user.id)return;
  curUser=session.user.id;
  try{
   const p=ok(await sb.from("profiles").select("*").eq("id",curUser).maybeSingle());
-  if(p&&p.role==="owner"){show("owner");await renderAccount(p.flat_id,$("ownerBox"));await loadFund($("fundOwner"))}
-  else if(p&&(p.role==="syndic"||p.role==="deputy")){show("staff");$("who").textContent=p.full_name||"";await initStaff()}
+  if(p&&p.role==="owner"){show("owner");curRole="owner";
+   const f=ok(await sb.from("flats").select("building,number,owner_name").eq("id",p.flat_id).single());
+   setWho(f.owner_name||"مالك","شقة "+f.building+f.number);
+   await renderAccount(p.flat_id,$("ownerBox"));await loadFund($("fundOwner"))}
+  else if(p&&(p.role==="syndic"||p.role==="deputy")){show("staff");curRole=p.role;setWho(p.full_name,ROLE_AR[p.role]);await initStaff()}
   else{await sb.auth.signOut();curUser=null;show("login");$("loginErr").textContent="هذا الحساب غير مفعّل. اتصل بالمسؤول."}
  }catch(e){curUser=null;show("login");$("loginErr").textContent="تعذر التحميل: "+(e.message||e)}
 }
@@ -116,7 +121,7 @@ async function loadStaffNames(){
 $("staffNames").addEventListener("change",e=>{const i=e.target.closest("input");if(!i)return;run(async()=>{
  const name=i.value.trim();
  ok(await sb.from("profiles").update({full_name:name}).eq("id",i.dataset.id));
- if(i.dataset.id===curUser)$("who").textContent=name;
+ if(i.dataset.id===curUser)setWho(name,ROLE_AR[curRole]);
  $("staffNameMsg").textContent="تم حفظ الاسم.";
 })});
 $("flatPick").addEventListener("change",()=>{$("pwResult").textContent="";$("nameMsg").textContent="";
