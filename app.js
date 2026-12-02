@@ -16,7 +16,8 @@ function monthList(){const out=[],d=new Date(),ey=d.getFullYear(),em=d.getMonth(
 async function run(fn){try{await fn()}catch(e){say("خطأ: "+(e.message||e)+" — تحقق من الاتصال وحاول مجدداً.")}}
 
 let monthKey="",flats=[],S={fee:100,notes:"",paid:new Set(),expenses:[]},curUser=null,curRole="";
-const ROLE_AR={syndic:"السانديك",deputy:"نائب السانديك"};
+const ROLE_AR={syndic:"السانديك",deputy:"نائب السانديك",admin:"المسؤول",owner:"مالك"};
+let isAdmin=false;
 function setWho(name,tail){$("who").textContent=[name,tail].filter(Boolean).join(" — ")}
 
 /* ---------- الدخول والأدوار ---------- */
@@ -53,7 +54,7 @@ async function route(session){
    const f=ok(await sb.from("flats").select("building,number,owner_name").eq("id",p.flat_id).single());
    setWho(f.owner_name||"مالك","شقة "+f.building+f.number);
    await renderAccount(p.flat_id,$("ownerBox"));await loadFund($("fundOwner"))}
-  else if(p&&(p.role==="syndic"||p.role==="deputy")){show("staff");curRole=p.role;setWho(p.full_name,ROLE_AR[p.role]);await initStaff()}
+  else if(p&&(p.role==="syndic"||p.role==="deputy"||p.role==="admin")){show("staff");curRole=p.role;applyAdminMode(p.role==="admin");setWho(p.full_name,ROLE_AR[p.role]);await initStaff()}
   else{await sb.auth.signOut();curUser=null;show("login");$("loginErr").textContent="هذا الحساب غير مفعّل. اتصل بالمسؤول."}
  }catch(e){curUser=null;show("login");$("loginErr").textContent="تعذر التحميل: "+(e.message||e)}
 }
@@ -92,6 +93,23 @@ async function renderAccount(flatId,box){
 }
 
 /* ---------- السانديك ونائبه ---------- */
+function applyAdminMode(on){
+ isAdmin=on;
+ $("journalPanel").hidden=!on;$("adminBanner").hidden=!on;
+ [$("fee"),$("notes"),$("markAllPaid"),$("clearAllPaid"),$("flatsBox"),$("gridTable"),
+  $("fixedRows").closest(".table-wrap"),$("variableRows").closest(".table-wrap"),$("newExpenseName").closest(".inline")]
+  .forEach(el=>on?el.setAttribute("inert",""):el.removeAttribute("inert"));
+}
+let jLimit=100;
+async function loadJournal(){
+ const rows=ok(await sb.from("journal").select("*").order("id",{ascending:false}).limit(jLimit));
+ $("journalBox").innerHTML='<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>المستخدم</th><th>العملية</th></tr></thead><tbody>'+
+  (rows.map(r=>`<tr><td style="white-space:nowrap">${esc(new Date(r.at).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}))}</td><td>${esc(r.actor_name||"")} <small>${esc(r.actor_role?ROLE_AR[r.actor_role]||r.actor_role:"النظام")}</small></td><td>${esc(r.action)}</td></tr>`).join("")||'<tr><td colspan="3">لا توجد عمليات بعد.</td></tr>')+
+  '</tbody></table></div>';
+ $("journalMore").hidden=rows.length<jLimit;
+}
+$("journalRefresh").addEventListener("click",()=>run(loadJournal));
+$("journalMore").addEventListener("click",()=>run(()=>{jLimit+=100;return loadJournal()}));
 async function initStaff(){
  flats=ok(await sb.from("flats").select("*").order("building").order("number"));
  fillFlatPick();await loadStaffNames();
@@ -100,6 +118,7 @@ async function initStaff(){
  await loadMonth();
  await initGrid();
  await loadFund($("fundStaff"));
+ if(isAdmin){jLimit=100;await loadJournal()}
  if(flats.length)await renderAccount(flats[0].id,$("flatAccount"));
 }
 function fillFlatPick(){
@@ -115,9 +134,20 @@ $("saveOwner").addEventListener("click",()=>run(async()=>{
  f.owner_name=name;fillFlatPick();renderFlats();await renderAccount(id,$("flatAccount"));$("nameMsg").textContent="تم حفظ اسم المالك.";
 }));
 async function loadStaffNames(){
- const rows=ok(await sb.from("profiles").select("id,role,full_name").in("role",["syndic","deputy"]).order("role",{ascending:false}));
- $("staffNames").innerHTML=rows.map(r=>`<div><label for="sn-${r.id}">${r.role==="syndic"?"اسم السانديك":"اسم نائب السانديك"}</label><input id="sn-${r.id}" data-id="${r.id}" value="${esc(r.full_name||"")}"></div>`).join("");
+ const rows=ok(await sb.from("profiles").select("id,role,full_name").in("role",isAdmin?["syndic","deputy","admin"]:["syndic","deputy"]).order("role",{ascending:false}));
+ $("staffNames").innerHTML=rows.map(r=>`<div><label for="sn-${r.id}">${r.role==="syndic"?"اسم السانديك":r.role==="deputy"?"اسم نائب السانديك":"اسم المسؤول"}</label><input id="sn-${r.id}" data-id="${r.id}" value="${esc(r.full_name||"")}">${isAdmin&&r.id!==curUser?`<button class="secondary" style="margin-top:6px" data-reset="${r.id}">إعادة تعيين كلمة المرور</button>`:""}</div>`).join("");
 }
+$("staffNames").addEventListener("click",e=>{
+ const b=e.target.closest("[data-reset]");if(!b)return;
+ run(async()=>{
+  if(!confirm("إنشاء كلمة مرور جديدة لهذا الحساب؟ ستتوقف كلمة المرور القديمة."))return;
+  $("staffNameMsg").textContent="جارٍ الإنشاء...";
+  const {data,error}=await sb.functions.invoke("reset-password",{body:{user_id:b.dataset.reset}});
+  if(error||!data||data.error){let msg=(data&&data.error)||"";if(error){try{msg=(await error.context.json()).error}catch(_){msg=error.message}}
+   $("staffNameMsg").textContent="تعذر الإنشاء: "+msg;return}
+  $("staffNameMsg").innerHTML='كلمة المرور الجديدة: <bdi dir="ltr" class="total">'+esc(data.password)+'</bdi> — سلّمها لصاحب الحساب.';
+ });
+});
 $("staffNames").addEventListener("change",e=>{const i=e.target.closest("input");if(!i)return;run(async()=>{
  const name=i.value.trim();
  ok(await sb.from("profiles").update({full_name:name}).eq("id",i.dataset.id));
@@ -150,7 +180,8 @@ async function loadMonth(){
  monthKey=$("month").value;if(!monthKey)return;
  say("جارٍ التحميل...");
  let m=ok(await sb.from("month_records").select("*").eq("month",monthKey).maybeSingle());
- if(!m){await createMonth();m=ok(await sb.from("month_records").select("*").eq("month",monthKey).single());}
+ if(!m&&isAdmin){say("هذا الشهر لم يفتحه السانديك بعد.");m={fee:100,notes:""}}
+ else if(!m){await createMonth();m=ok(await sb.from("month_records").select("*").eq("month",monthKey).single());}
  const [p,e]=await Promise.all([
   sb.from("flat_payments").select("flat_id").eq("month",monthKey).then(ok),
   sb.from("expenses").select("*").eq("month",monthKey).order("id").then(ok)]);
