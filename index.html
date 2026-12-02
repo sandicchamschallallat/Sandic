@@ -45,6 +45,7 @@ footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 <header>
 <h1>تطبيق تدبير السانديك</h1>
 <p>إقامة شمس الشلالات — تتبع المداخيل والمصاريف والواجبات الشهرية</p>
+<p id="who" style="font-weight:bold"></p>
 <button class="secondary no-print" id="logout" hidden>تسجيل الخروج</button>
 <button class="secondary no-print" id="changePw" hidden>تغيير كلمة المرور</button>
 </header>
@@ -144,6 +145,12 @@ footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 </section>
 
 <section class="panel">
+<h2>أسماء السانديك ونائبه</h2>
+<div class="grid" id="staffNames"></div>
+<p class="note" id="staffNameMsg" aria-live="polite"></p>
+</section>
+
+<section class="panel">
 <h2>الصندوق حسب الأشهر</h2>
 <div id="fundStaff"></div>
 <div class="actions no-print"><button class="secondary" id="refreshFund">تحديث الصندوق</button></div>
@@ -153,6 +160,11 @@ footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 <h2>حساب شقة (عرض فقط)</h2>
 <label for="flatPick">اختر الشقة</label>
 <select id="flatPick"></select>
+<div class="inline no-print" style="margin-top:12px">
+<div><label for="ownerName">اسم المالك</label><input id="ownerName" placeholder="اسم مالك هذه الشقة"></div>
+<button id="saveOwner">حفظ الاسم</button>
+</div>
+<p class="note" id="nameMsg" aria-live="polite"></p>
 <div id="flatAccount" style="margin-top:14px"></div>
 <div class="actions no-print"><button class="secondary" id="resetPw">إعادة تعيين كلمة مرور هذه الشقة</button></div>
 <p id="pwResult" class="total" aria-live="polite"></p>
@@ -222,7 +234,7 @@ async function route(session){
  try{
   const p=ok(await sb.from("profiles").select("*").eq("id",curUser).maybeSingle());
   if(p&&p.role==="owner"){show("owner");await renderAccount(p.flat_id,$("ownerBox"));await loadFund($("fundOwner"))}
-  else if(p&&(p.role==="syndic"||p.role==="deputy")){show("staff");await initStaff()}
+  else if(p&&(p.role==="syndic"||p.role==="deputy")){show("staff");$("who").textContent=p.full_name||"";await initStaff()}
   else{await sb.auth.signOut();curUser=null;show("login");$("loginErr").textContent="هذا الحساب غير مفعّل. اتصل بالمسؤول."}
  }catch(e){curUser=null;show("login");$("loginErr").textContent="تعذر التحميل: "+(e.message||e)}
 }
@@ -263,7 +275,7 @@ async function renderAccount(flatId,box){
 /* ---------- السانديك ونائبه ---------- */
 async function initStaff(){
  flats=ok(await sb.from("flats").select("*").order("building").order("number"));
- $("flatPick").innerHTML=flats.map(f=>`<option value="${f.id}">${esc(f.building)}${f.number}${f.owner_name?" — "+esc(f.owner_name):""}</option>`).join("");
+ fillFlatPick();await loadStaffNames();
  const d=new Date(),cur=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
  $("month").max=cur;if(!$("month").value)$("month").value=cur;
  await loadMonth();
@@ -271,7 +283,30 @@ async function initStaff(){
  await loadFund($("fundStaff"));
  if(flats.length)await renderAccount(flats[0].id,$("flatAccount"));
 }
-$("flatPick").addEventListener("change",()=>{$("pwResult").textContent="";run(()=>renderAccount($("flatPick").value,$("flatAccount")))});
+function fillFlatPick(){
+ const v=$("flatPick").value;
+ $("flatPick").innerHTML=flats.map(f=>`<option value="${f.id}">${esc(f.building)}${f.number}${f.owner_name?" — "+esc(f.owner_name):""}</option>`).join("");
+ if(v)$("flatPick").value=v;
+ const f=flats.find(x=>String(x.id)===$("flatPick").value);$("ownerName").value=f?f.owner_name:"";
+}
+$("saveOwner").addEventListener("click",()=>run(async()=>{
+ const id=Number($("flatPick").value),f=flats.find(x=>x.id===id);if(!f)return;
+ const name=$("ownerName").value.trim();
+ ok(await sb.from("flats").update({owner_name:name}).eq("id",id));
+ f.owner_name=name;fillFlatPick();renderFlats();await renderAccount(id,$("flatAccount"));$("nameMsg").textContent="تم حفظ اسم المالك.";
+}));
+async function loadStaffNames(){
+ const rows=ok(await sb.from("profiles").select("id,role,full_name").in("role",["syndic","deputy"]).order("role",{ascending:false}));
+ $("staffNames").innerHTML=rows.map(r=>`<div><label for="sn-${r.id}">${r.role==="syndic"?"اسم السانديك":"اسم نائب السانديك"}</label><input id="sn-${r.id}" data-id="${r.id}" value="${esc(r.full_name||"")}"></div>`).join("");
+}
+$("staffNames").addEventListener("change",e=>{const i=e.target.closest("input");if(!i)return;run(async()=>{
+ const name=i.value.trim();
+ ok(await sb.from("profiles").update({full_name:name}).eq("id",i.dataset.id));
+ if(i.dataset.id===curUser)$("who").textContent=name;
+ $("staffNameMsg").textContent="تم حفظ الاسم.";
+})});
+$("flatPick").addEventListener("change",()=>{$("pwResult").textContent="";$("nameMsg").textContent="";
+ const f=flats.find(x=>String(x.id)===$("flatPick").value);$("ownerName").value=f?f.owner_name:"";run(()=>renderAccount($("flatPick").value,$("flatAccount")))});
 $("resetPw").addEventListener("click",()=>run(async()=>{
  const id=Number($("flatPick").value),f=flats.find(x=>x.id===id);
  if(!f||!confirm("إنشاء كلمة مرور جديدة للشقة "+f.building+f.number+"؟ ستتوقف كلمة المرور القديمة."))return;
