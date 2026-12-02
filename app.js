@@ -53,8 +53,9 @@ async function route(session){
   if(p&&p.role==="owner"){show("owner");curRole="owner";
    const f=ok(await sb.from("flats").select("building,number,owner_name").eq("id",p.flat_id).single());
    setWho(f.owner_name||"مالك","شقة "+f.building+f.number);
-   await renderAccount(p.flat_id,$("ownerBox"));await loadFund($("fundOwner"))}
-  else if(p&&(p.role==="syndic"||p.role==="deputy"||p.role==="admin")){show("staff");curRole=p.role;applyAdminMode(p.role==="admin");setWho(p.full_name,ROLE_AR[p.role]);await initStaff()}
+   try{await renderAccount(p.flat_id,$("ownerBox"))}catch(e){$("ownerBox").innerHTML='<p class="note err">تعذر تحميل الحساب: '+esc(e.message||e)+'</p>'}
+   await loadFund($("fundOwner"))}
+  else if(p&&(p.role==="syndic"||p.role==="deputy"||p.role==="admin")){show("staff");curRole=p.role;applyAdminMode(p.role==="admin");setWho(p.full_name,ROLE_AR[p.role]);try{await initStaff()}catch(e){console.error(e);say("تعذر تحميل بعض البيانات: "+(e.message||e))}}
   else{await sb.auth.signOut();curUser=null;show("login");$("loginErr").textContent="هذا الحساب غير مفعّل. اتصل بالمسؤول."}
  }catch(e){curUser=null;show("login");$("loginErr").textContent="تعذر التحميل: "+(e.message||e)}
 }
@@ -62,7 +63,8 @@ sb.auth.onAuthStateChange((ev,s)=>{if(["INITIAL_SESSION","SIGNED_IN","SIGNED_OUT
 
 /* ---------- الصندوق ---------- */
 async function loadFund(box){
- const rows=ok(await sb.rpc("monthly_summary")),last=rows[rows.length-1];
+ let rows;try{rows=ok(await sb.rpc("monthly_summary"))}catch(e){console.error(e);box.innerHTML='<p class="note err">تعذر تحميل الصندوق: '+esc((e.message||e)+(e.hint?" — "+e.hint:""))+'</p>';return}
+ const last=rows[rows.length-1];
  box.innerHTML=`<div class="grid" style="margin-bottom:12px"><div class="stat ${last&&Number(last.fund)<0?"neg":"green"}"><small>الصندوق الحالي</small><strong>${money(last?last.fund:0)}</strong></div></div>
  <div class="table-wrap"><table><thead><tr><th>الشهر</th><th>مجموع المصاريف</th><th>رصيد الشهر</th><th>الصندوق المراكم</th></tr></thead><tbody>${
  rows.slice().reverse().map(r=>`<tr><td>${mLabel(r.month)}</td><td>${money(r.expenses)}</td><td style="color:${Number(r.balance)<0?"var(--red)":"var(--green)"}">${money(r.balance)}</td><td class="total" style="color:${Number(r.fund)<0?"var(--red)":"var(--green)"}">${money(r.fund)}</td></tr>`).join("")}</tbody></table></div>
@@ -186,7 +188,7 @@ async function loadMonth(){
   sb.from("flat_payments").select("flat_id").eq("month",monthKey).then(ok),
   sb.from("expenses").select("*").eq("month",monthKey).order("id").then(ok)]);
  S={fee:Number(m.fee),notes:m.notes||"",paid:new Set(p.map(x=>x.flat_id)),expenses:e};
- const fr=ok(await sb.rpc("monthly_summary")),bf=fr.filter(r=>r.month<monthKey);S.prevFund=bf.length?Number(bf[bf.length-1].fund):0;
+ try{const fr=ok(await sb.rpc("monthly_summary")),bf=fr.filter(r=>r.month<monthKey);S.prevFund=bf.length?Number(bf[bf.length-1].fund):0}catch(e){console.error(e);S.prevFund=0}
  $("fee").value=S.fee;$("notes").value=S.notes;
  renderFlats();renderExpenses();renderTotals();say("");
 }
