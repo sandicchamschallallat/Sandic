@@ -34,6 +34,8 @@ button.success{background:var(--green)}.actions{display:flex;gap:8px;flex-wrap:w
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{min-width:56px;padding:7px 8px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .mcard{border-radius:10px;padding:10px;display:flex;flex-direction:column;font-size:13px}.mcard b{font-size:14px}
+#gridTable{min-width:820px}#gridTable td,#gridTable th{padding:6px 4px;text-align:center;white-space:nowrap}
+#gridTable .chip{min-width:34px;padding:6px 4px}#gridTable th[scope=row]{position:sticky;right:0;background:#f2f6f9}
 footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 :focus-visible{outline:3px solid #f0b429;outline-offset:2px}
 @media print{body{background:#fff}button,.no-print{display:none!important}.panel{break-inside:avoid}main{max-width:none;margin:0}}
@@ -105,6 +107,16 @@ footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 </div>
 <div id="flatsBox"></div>
 <p class="total">المجموع: <span id="paidSum"></span> شقة مؤدية من <span id="flatsSum"></span> (غير مؤدية: <span id="unpaidSum"></span>)</p>
+</section>
+
+<section class="panel">
+<h2>جدول السنة: الشقق × الأشهر</h2>
+<div class="grid" style="margin-bottom:12px">
+<div><label for="gridBld">العمارة</label><select id="gridBld"></select></div>
+<div><label for="gridSeason">الموسم (من غشت إلى يوليوز)</label><select id="gridSeason"></select></div>
+</div>
+<p class="note" style="margin:0 0 10px">اضغط على أي خانة لتبديلها: أخضر ✓ مؤدية، أحمر ✗ غير مؤدية. زر "الكل" يحدد الشقة مؤدية في الأشهر الاثني عشر كلها، وضغطه مرة ثانية يلغيها.</p>
+<div class="table-wrap"><table id="gridTable"></table></div>
 </section>
 
 <section class="panel">
@@ -237,6 +249,7 @@ async function initStaff(){
  const d=new Date(),cur=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
  $("month").max=cur;if(!$("month").value)$("month").value=cur;
  await loadMonth();
+ await initGrid();
  if(flats.length)await renderAccount(flats[0].id,$("flatAccount"));
 }
 $("flatPick").addEventListener("change",()=>{$("pwResult").textContent="";run(()=>renderAccount($("flatPick").value,$("flatAccount")))});
@@ -304,6 +317,54 @@ async function setAll(full){
 }
 $("markAllPaid").addEventListener("click",()=>{if(confirm("تحديد جميع الشقق مؤدية لهذا الشهر؟"))run(()=>setAll(true))});
 $("clearAllPaid").addEventListener("click",()=>{if(confirm("إلغاء أداء جميع الشقق لهذا الشهر؟"))run(()=>setAll(false))});
+
+/* ---------- جدول السنة ---------- */
+let gridPaid=new Set();
+function seasonMonths(y){const out=[];for(let i=0;i<12;i++){const m=8+i,yy=m>12?y+1:y,mm=m>12?m-12:m;out.push(`${yy}-${String(mm).padStart(2,"0")}`)}return out}
+async function initGrid(){
+ $("gridBld").innerHTML=[...new Set(flats.map(f=>f.building))].map(c=>`<option>${esc(c)}</option>`).join("");
+ const d=new Date(),cur=d.getMonth()+1>=8?d.getFullYear():d.getFullYear()-1;let o="";
+ for(let y=2024;y<=cur;y++)o+=`<option value="${y}">${MONTHS[7]} ${y} — ${MONTHS[6]} ${y+1}</option>`;
+ $("gridSeason").innerHTML=o;$("gridSeason").value=cur;await loadGrid();
+}
+async function loadGrid(){
+ const code=$("gridBld").value,months=seasonMonths(Number($("gridSeason").value));
+ const ids=flats.filter(f=>f.building===code).map(f=>f.id);
+ const p=ok(await sb.from("flat_payments").select("flat_id,month").in("flat_id",ids).in("month",months));
+ gridPaid=new Set(p.map(x=>x.flat_id+"|"+x.month));renderGrid();
+}
+function renderGrid(){
+ const code=$("gridBld").value,months=seasonMonths(Number($("gridSeason").value)),list=flats.filter(f=>f.building===code);
+ let h=`<thead><tr><th>الشقة</th>${months.map(m=>`<th>${MONTHS[+m.slice(5)-1]}</th>`).join("")}<th>السنة</th></tr></thead><tbody>`;
+ list.forEach(f=>{
+  const n=months.filter(m=>gridPaid.has(f.id+"|"+m)).length;
+  h+=`<tr><th scope="row">${esc(code)}${f.number}</th>${months.map(m=>{const p=gridPaid.has(f.id+"|"+m);
+   return `<td><button class="chip ${p?"paid":"unpaid"}" data-f="${f.id}" data-m="${m}" aria-pressed="${p}" aria-label="${esc(code)}${f.number} ${mLabel(m)}">${p?"✓":"✗"}</button></td>`}).join("")}<td><button class="secondary" data-row="${f.id}">${n}/12 — الكل</button></td></tr>`;
+ });
+ h+=`</tbody><tfoot><tr><td class="total">المؤدية</td>${months.map(m=>`<td class="total">${list.filter(f=>gridPaid.has(f.id+"|"+m)).length}/${list.length}</td>`).join("")}<td></td></tr></tfoot>`;
+ $("gridTable").innerHTML=h;
+}
+function syncCell(id,m,paid){
+ paid?gridPaid.add(id+"|"+m):gridPaid.delete(id+"|"+m);
+ if(m===monthKey)paid?S.paid.add(id):S.paid.delete(id);
+}
+$("gridBld").addEventListener("change",()=>run(loadGrid));
+$("gridSeason").addEventListener("change",()=>run(loadGrid));
+$("gridTable").addEventListener("click",e=>{
+ const c=e.target.closest(".chip"),r=e.target.closest("[data-row]");
+ if(c)run(async()=>{
+  const id=Number(c.dataset.f),m=c.dataset.m,was=gridPaid.has(id+"|"+m);
+  if(was)ok(await sb.from("flat_payments").delete().eq("flat_id",id).eq("month",m));
+  else ok(await sb.from("flat_payments").insert({flat_id:id,month:m}));
+  syncCell(id,m,!was);renderGrid();renderFlats();renderTotals();
+ });
+ if(r)run(async()=>{
+  const id=Number(r.dataset.row),months=seasonMonths(Number($("gridSeason").value)),all=months.every(m=>gridPaid.has(id+"|"+m));
+  if(all)ok(await sb.from("flat_payments").delete().eq("flat_id",id).in("month",months));
+  else ok(await sb.from("flat_payments").upsert(months.map(m=>({flat_id:id,month:m}))));
+  months.forEach(m=>syncCell(id,m,!all));renderGrid();renderFlats();renderTotals();
+ });
+});
 
 /* ---------- المصاريف ---------- */
 function renderExpenses(){
