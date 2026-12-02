@@ -19,16 +19,21 @@ h2{font-size:18px;color:var(--navy);margin:0 0 13px}
 .stat.green strong{color:var(--green)}
 label{display:block;font-size:13px;color:#526273;margin-bottom:5px}
 input,textarea,select{width:100%;padding:10px;border:1px solid #cbd5df;border-radius:8px;font:inherit;background:#fff;color:#1e2935}
-input[type=number],input[type=email],input[type=password]{direction:ltr;text-align:right}
-table{width:100%;border-collapse:collapse;min-width:580px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
+input[type=number],input[type=email],input[type=password],#email{direction:ltr;text-align:right}
+table{width:100%;border-collapse:collapse;min-width:480px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
 th{background:#f2f6f9;color:#43566a;font-size:13px}.table-wrap{overflow-x:auto}
 .inline{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.inline>div{flex:1;min-width:130px}
 button{border:0;border-radius:8px;padding:10px 14px;font:inherit;cursor:pointer;background:var(--blue);color:#fff}
 button.secondary{background:#e8eef3;color:#29445c}button.danger{background:#fff0f0;color:var(--red);padding:6px 10px}
 button.success{background:var(--green)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .note{font-size:12px;color:#68798a;margin-top:8px}.total{font-weight:bold;color:var(--navy)}
-#login{max-width:380px;margin:40px auto}#login .panel>*+*{margin-top:12px}
-.err{color:var(--red)}
+#login{max-width:380px;margin:40px auto}#login .panel>*+*{margin-top:12px}.err{color:var(--red)}
+.paid{background:#e4f5ec;color:#0f6b49;border:1px solid #9fd6bb}
+.unpaid{background:#fdecee;color:#a82f36;border:1px solid #efb3b7}
+.bld{margin-bottom:14px}.bld h3{margin:0 0 8px;font-size:15px;color:var(--navy)}.bld small{color:#64748b;font-weight:normal}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{min-width:56px;padding:7px 8px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mcard{border-radius:10px;padding:10px;display:flex;flex-direction:column;font-size:13px}.mcard b{font-size:14px}
 footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 :focus-visible{outline:3px solid #f0b429;outline-offset:2px}
 @media print{body{background:#fff}button,.no-print{display:none!important}.panel{break-inside:avoid}main{max-width:none;margin:0}}
@@ -43,22 +48,28 @@ footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 
 <main id="login" hidden>
 <div class="panel">
-<h2>تسجيل دخول السانديك</h2>
-<div><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username"></div>
+<h2>تسجيل الدخول</h2>
+<div><label for="email">اسم الدخول (مثال: A5 أي العمارة A الشقة 5)</label><input id="email" autocomplete="username" autocapitalize="none"></div>
 <div><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div>
 <button id="loginBtn">دخول</button>
 <p class="note err" id="loginErr" aria-live="polite"></p>
 </div>
 </main>
 
-<main id="app" hidden>
+<!-- حساب المالك: يرى شقته فقط -->
+<main id="ownerApp" hidden>
+<section class="panel"><h2>حسابي</h2><div id="ownerBox"></div></section>
+</main>
+
+<!-- حساب السانديك ونائبه -->
+<main id="staffApp" hidden>
 <section class="panel">
 <h2>إعدادات الشهر</h2>
 <div class="grid">
 <div><label for="month">الشهر والسنة</label><input id="month" type="month" min="2024-08"></div>
 <div><label for="fee">الواجب الشهري لكل شقة (درهم) — لهذا الشهر</label><input id="fee" type="number" min="0" value="100"></div>
 </div>
-<p class="note">تُحفظ البيانات تلقائياً في Supabase وتظهر على أي جهاز بعد تسجيل الدخول. عند فتح شهر جديد تُنسخ المصاريف الثابتة بمبالغها من الشهر السابق، وتُنسخ المتغيرة بمبلغ صفر لتملأها، وتبدأ الأداءات من صفر.</p>
+<p class="note">عند فتح شهر جديد تُنسخ المصاريف الثابتة بمبالغها من الشهر السابق، وتُنسخ المتغيرة بمبلغ صفر، وتبدأ كل الشقق غير مؤدية.</p>
 </section>
 
 <section class="panel">
@@ -73,17 +84,14 @@ footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 </section>
 
 <section class="panel">
-<h2>المداخيل وأداء واجب السانديك حسب العمارة</h2>
-<div class="actions no-print" style="margin:0 0 10px">
+<h2>أداء الواجب حسب الشقة</h2>
+<p class="note" style="margin:0 0 10px">اضغط على رقم الشقة لتبديل حالتها: أخضر ✓ مؤدية، أحمر ✗ غير مؤدية.</p>
+<div class="actions no-print" style="margin:0 0 12px">
 <button class="success" id="markAllPaid">تحديد جميع الشقق مؤدية</button>
 <button class="secondary" id="clearAllPaid">إلغاء أداء جميع الشقق</button>
 </div>
-<div class="table-wrap"><table>
-<thead><tr><th>العمارة</th><th>عدد الشقق</th><th>الشقق المؤدية</th><th>غير المؤدية</th><th>المبلغ المحصل</th></tr></thead>
-<tbody id="buildingsRows"></tbody>
-<tfoot><tr><td class="total">المجموع</td><td id="flatsSum" class="total"></td><td id="paidSum" class="total"></td><td id="unpaidSum" class="total"></td><td id="incomeSum" class="total"></td></tr></tfoot>
-</table></div>
-<p class="note">عدد الشقق في كل عمارة ثابت لكل الأشهر؛ تعديله يغيّر الحساب في جميع الأشهر.</p>
+<div id="flatsBox"></div>
+<p class="total">المجموع: <span id="paidSum"></span> شقة مؤدية من <span id="flatsSum"></span> (غير مؤدية: <span id="unpaidSum"></span>)</p>
 </section>
 
 <section class="panel">
@@ -109,11 +117,18 @@ footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 </section>
 
 <section class="panel">
+<h2>حساب شقة (عرض فقط)</h2>
+<label for="flatPick">اختر الشقة</label>
+<select id="flatPick"></select>
+<div id="flatAccount" style="margin-top:14px"></div>
+</section>
+
+<section class="panel">
 <h2>ملاحظات الشهر</h2>
 <textarea id="notes" rows="3" placeholder="اكتب ملاحظات، توضيحات أو تفاصيل الفواتير..."></textarea>
 <div class="actions no-print">
 <button class="secondary" id="print">طباعة التقرير</button>
-<button class="secondary" id="csv">تصدير جدول المداخيل CSV</button>
+<button class="secondary" id="csv">تصدير الأداءات CSV</button>
 </div>
 <p class="note" id="status" aria-live="polite"></p>
 </section>
@@ -125,42 +140,84 @@ footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 // ضع هنا بيانات مشروعك من Supabase > Project Settings > API (المفتاح anon عام ومحمي بقواعد RLS)
 const SUPABASE_URL="https://YOUR-PROJECT.supabase.co";
 const SUPABASE_KEY="YOUR-ANON-KEY";
+const DOMAIN="shams-chlalat.app"; // يطابق DOMAIN في admin/create-accounts.mjs
 
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const money=n=>(Number(n)||0).toLocaleString("fr-FR")+" د.م";
 const ok=r=>{if(r.error)throw r.error;return r.data};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const say=t=>$("status").textContent=t;
-let monthKey="",S={buildings:[],paid:{},fee:100,notes:"",expenses:[]};
-
+const MONTHS=["يناير","فبراير","مارس","أبريل","ماي","يونيو","يوليوز","غشت","شتنبر","أكتوبر","نونبر","دجنبر"];
+const mLabel=k=>{const [y,m]=k.split("-");return MONTHS[m-1]+" "+y};
+function monthList(){const out=[],d=new Date(),ey=d.getFullYear(),em=d.getMonth()+1;let y=2024,m=8;
+ while(y<ey||(y===ey&&m<=em)){out.push(`${y}-${String(m).padStart(2,"0")}`);if(++m>12){m=1;y++}}return out}
 async function run(fn){try{await fn()}catch(e){say("خطأ: "+(e.message||e)+" — تحقق من الاتصال وحاول مجدداً.")}}
 
-/* ---------- الدخول ---------- */
-function showApp(on){
- $("login").hidden=on;$("app").hidden=!on;$("logout").hidden=!on;
- if(on)initMonth();
+let monthKey="",flats=[],S={fee:100,notes:"",paid:new Set(),expenses:[]},curUser=null;
+
+/* ---------- الدخول والأدوار ---------- */
+function show(which){
+ $("login").hidden=which!=="login";$("ownerApp").hidden=which!=="owner";$("staffApp").hidden=which!=="staff";
+ $("logout").hidden=which==="login";
 }
 $("loginBtn").addEventListener("click",async()=>{
  $("loginErr").textContent="";
- const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
- if(error)$("loginErr").textContent="البريد أو كلمة المرور غير صحيحة.";
+ const raw=$("email").value.trim(),email=raw.includes("@")?raw:raw.replace(/\s/g,"").toLowerCase()+"@"+DOMAIN;
+ const {error}=await sb.auth.signInWithPassword({email,password:$("password").value});
+ if(error)$("loginErr").textContent="اسم الدخول أو كلمة المرور غير صحيحة.";
 });
 $("password").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click()});
 $("logout").addEventListener("click",()=>sb.auth.signOut());
-sb.auth.onAuthStateChange((_e,session)=>showApp(!!session));
-sb.auth.getSession().then(({data})=>showApp(!!data.session));
+async function route(session){
+ if(!session){curUser=null;show("login");return}
+ if(curUser===session.user.id)return;
+ curUser=session.user.id;
+ try{
+  const p=ok(await sb.from("profiles").select("*").eq("id",curUser).maybeSingle());
+  if(p&&p.role==="owner"){show("owner");await renderAccount(p.flat_id,$("ownerBox"))}
+  else if(p&&(p.role==="syndic"||p.role==="deputy")){show("staff");await initStaff()}
+  else{await sb.auth.signOut();curUser=null;show("login");$("loginErr").textContent="هذا الحساب غير مفعّل. اتصل بالمسؤول."}
+ }catch(e){curUser=null;show("login");$("loginErr").textContent="تعذر التحميل: "+(e.message||e)}
+}
+sb.auth.onAuthStateChange((ev,s)=>{if(["INITIAL_SESSION","SIGNED_IN","SIGNED_OUT"].includes(ev))setTimeout(()=>route(s),0)});
 
-/* ---------- الشهر ---------- */
-function initMonth(){
+/* ---------- حساب شقة (للمالك، ولعرض السانديك) ---------- */
+async function renderAccount(flatId,box){
+ box.textContent="جارٍ التحميل...";
+ const [f,p,r]=await Promise.all([
+  sb.from("flats").select("*").eq("id",flatId).single().then(ok),
+  sb.from("flat_payments").select("month").eq("flat_id",flatId).then(ok),
+  sb.from("month_records").select("month,fee").order("month").then(ok)]);
+ const paid=new Set(p.map(x=>x.month)),fees=Object.fromEntries(r.map(x=>[x.month,Number(x.fee)]));
+ let last=100,due=0,n=0;const cards=[];
+ monthList().forEach(k=>{
+  if(fees[k]!=null)last=fees[k];
+  const fee=fees[k]??last,isPaid=paid.has(k);
+  if(!isPaid){due+=fee;n++}
+  cards.push(`<div class="mcard ${isPaid?"paid":"unpaid"}"><b>${mLabel(k)}</b><span>${money(fee)}</span><span>${isPaid?"مؤدى ✓":"غير مؤدى ✗"}</span></div>`);
+ });
+ box.innerHTML=`<p><b>العمارة ${esc(f.building)} — الشقة ${f.number}</b>${f.owner_name?" — "+esc(f.owner_name):""}</p>
+ <div class="grid" style="margin-bottom:12px">
+ <div class="stat ${n?"":"green"}"><small>الأشهر غير المؤداة</small><strong>${n}</strong></div>
+ <div class="stat"><small>المبلغ المتبقي</small><strong style="color:${due?"var(--red)":"var(--green)"}">${money(due)}</strong></div></div>
+ <div class="mgrid">${cards.reverse().join("")}</div>`;
+}
+
+/* ---------- السانديك ونائبه ---------- */
+async function initStaff(){
+ flats=ok(await sb.from("flats").select("*").order("building").order("number"));
+ $("flatPick").innerHTML=flats.map(f=>`<option value="${f.id}">${esc(f.building)}${f.number}${f.owner_name?" — "+esc(f.owner_name):""}</option>`).join("");
  const d=new Date(),cur=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
  $("month").max=cur;if(!$("month").value)$("month").value=cur;
- run(loadMonth);
+ await loadMonth();
+ if(flats.length)await renderAccount(flats[0].id,$("flatAccount"));
 }
+$("flatPick").addEventListener("change",()=>run(()=>renderAccount($("flatPick").value,$("flatAccount"))));
+
 async function createMonth(){
- const prev=await sb.from("month_records").select("*").lt("month",monthKey).order("month",{ascending:false}).limit(1).maybeSingle().then(ok);
+ const prev=ok(await sb.from("month_records").select("*").lt("month",monthKey).order("month",{ascending:false}).limit(1).maybeSingle());
  ok(await sb.from("month_records").insert({month:monthKey,fee:prev?prev.fee:100}));
- const b=ok(await sb.from("buildings").select("code"));
- ok(await sb.from("payments").insert(b.map(x=>({month:monthKey,building:x.code,paid:0}))));
  if(prev){
   const ex=ok(await sb.from("expenses").select("name,amount,kind").eq("month",prev.month));
   if(ex.length)ok(await sb.from("expenses").insert(ex.map(e=>({name:e.name,kind:e.kind,amount:e.kind==="variable"?0:e.amount,month:monthKey}))));
@@ -171,15 +228,98 @@ async function loadMonth(){
  say("جارٍ التحميل...");
  let m=ok(await sb.from("month_records").select("*").eq("month",monthKey).maybeSingle());
  if(!m){await createMonth();m=ok(await sb.from("month_records").select("*").eq("month",monthKey).single());}
- const [b,p,e]=await Promise.all([
-  sb.from("buildings").select("*").order("code").then(ok),
-  sb.from("payments").select("*").eq("month",monthKey).then(ok),
+ const [p,e]=await Promise.all([
+  sb.from("flat_payments").select("flat_id").eq("month",monthKey).then(ok),
   sb.from("expenses").select("*").eq("month",monthKey).order("id").then(ok)]);
- S={buildings:b,paid:Object.fromEntries(p.map(x=>[x.building,x.paid])),fee:Number(m.fee),notes:m.notes||"",expenses:e};
+ S={fee:Number(m.fee),notes:m.notes||"",paid:new Set(p.map(x=>x.flat_id)),expenses:e};
  $("fee").value=S.fee;$("notes").value=S.notes;
- renderBuildings();renderExpenses();renderTotals();say("");
+ renderFlats();renderExpenses();renderTotals();say("");
 }
 $("month").addEventListener("change",()=>run(loadMonth));
+$("fee").addEventListener("change",()=>run(async()=>{
+ S.fee=Math.max(0,Number($("fee").value)||0);
+ ok(await sb.from("month_records").update({fee:S.fee}).eq("month",monthKey));renderFlats();renderTotals();say("تم الحفظ.");}));
+$("notes").addEventListener("change",()=>run(async()=>{
+ ok(await sb.from("month_records").update({notes:$("notes").value}).eq("month",monthKey));say("تم حفظ الملاحظات.");}));
+
+/* ---------- الشقق ---------- */
+function renderFlats(){
+ const box=$("flatsBox");box.innerHTML="";const by={};
+ flats.forEach(f=>(by[f.building]??=[]).push(f));
+ Object.keys(by).forEach(code=>{
+  const list=by[code],n=list.filter(f=>S.paid.has(f.id)).length,div=document.createElement("div");
+  div.className="bld";
+  div.innerHTML=`<h3>عمارة ${esc(code)} <small>${n}/${list.length} مؤدية — ${money(n*S.fee)}</small></h3><div class="chips">${
+   list.map(f=>{const p=S.paid.has(f.id);return `<button class="chip ${p?"paid":"unpaid"}" data-id="${f.id}" aria-pressed="${p}" title="${esc(f.owner_name)}">${f.number} ${p?"✓":"✗"}</button>`}).join("")}</div>`;
+  box.appendChild(div);
+ });
+}
+$("flatsBox").addEventListener("click",e=>{const b=e.target.closest(".chip");if(b)run(()=>togglePaid(Number(b.dataset.id)))});
+async function togglePaid(id){
+ if(S.paid.has(id)){ok(await sb.from("flat_payments").delete().eq("flat_id",id).eq("month",monthKey));S.paid.delete(id)}
+ else{ok(await sb.from("flat_payments").insert({flat_id:id,month:monthKey}));S.paid.add(id)}
+ renderFlats();renderTotals();
+}
+async function setAll(full){
+ if(full){ok(await sb.from("flat_payments").upsert(flats.map(f=>({flat_id:f.id,month:monthKey}))));S.paid=new Set(flats.map(f=>f.id))}
+ else{ok(await sb.from("flat_payments").delete().eq("month",monthKey));S.paid=new Set()}
+ renderFlats();renderTotals();say(full?"تم تحديد جميع الشقق مؤدية.":"تم إلغاء أداء جميع الشقق.");
+}
+$("markAllPaid").addEventListener("click",()=>{if(confirm("تحديد جميع الشقق مؤدية لهذا الشهر؟"))run(()=>setAll(true))});
+$("clearAllPaid").addEventListener("click",()=>{if(confirm("إلغاء أداء جميع الشقق لهذا الشهر؟"))run(()=>setAll(false))});
+
+/* ---------- المصاريف ---------- */
+function renderExpenses(){
+ const fixedBody=$("fixedRows"),varBody=$("variableRows");fixedBody.innerHTML="";varBody.innerHTML="";
+ S.expenses.forEach(e=>{
+  const body=e.kind==="variable"?varBody:fixedBody,tr=document.createElement("tr");
+  tr.innerHTML=`<td><input aria-label="بيان المصروف" data-id="${e.id}" data-f="name"></td>
+  <td><input aria-label="مبلغ المصروف" type="number" min="0" data-id="${e.id}" data-f="amount" value="${Number(e.amount)||0}"></td>
+  <td class="no-print"><button class="danger" data-del="${e.id}">حذف</button></td>`;
+  tr.querySelector("[data-f=name]").value=e.name;body.appendChild(tr);
+ });
+ document.querySelectorAll("#fixedRows input,#variableRows input").forEach(inp=>inp.addEventListener("change",()=>run(async()=>{
+  const e=S.expenses.find(x=>x.id==inp.dataset.id),f=inp.dataset.f;
+  e[f]=f==="amount"?Math.max(0,Number(inp.value)||0):inp.value;
+  ok(await sb.from("expenses").update({[f]:e[f]}).eq("id",e.id));renderTotals();say("تم الحفظ.");
+ })));
+ document.querySelectorAll("#fixedRows [data-del],#variableRows [data-del]").forEach(btn=>btn.addEventListener("click",()=>run(async()=>{
+  ok(await sb.from("expenses").delete().eq("id",btn.dataset.del));
+  S.expenses=S.expenses.filter(x=>x.id!=btn.dataset.del);renderExpenses();renderTotals();say("تم الحذف.");
+ })));
+}
+$("addExpense").addEventListener("click",()=>run(async()=>{
+ const name=$("newExpenseName").value.trim(),amount=Math.max(0,Number($("newExpenseAmount").value)||0);
+ if(!name){$("newExpenseName").focus();return}
+ const row=ok(await sb.from("expenses").insert({month:monthKey,name,amount,kind:$("newExpenseKind").value}).select().single());
+ S.expenses.push(row);$("newExpenseName").value="";$("newExpenseAmount").value="";
+ renderExpenses();renderTotals();say("تمت الإضافة.");
+}));
+
+/* ---------- المجاميع ---------- */
+function renderTotals(){
+ const total=flats.length,paid=flats.filter(f=>S.paid.has(f.id)).length,income=paid*S.fee;
+ const sum=k=>S.expenses.filter(e=>e.kind===k).reduce((s,e)=>s+(Number(e.amount)||0),0);
+ const exp=sum("fixed")+sum("variable"),bal=income-exp;
+ $("flatsSum").textContent=total;$("paidSum").textContent=paid;$("unpaidSum").textContent=total-paid;
+ $("expected").textContent=money(total*S.fee);$("collected").textContent=money(income);$("unpaid").textContent=money((total-paid)*S.fee);
+ $("fixedTotal").textContent=money(sum("fixed"));$("variableTotal").textContent=money(sum("variable"));
+ $("expensesTotal").textContent=money(exp);$("expenseFooter").textContent=money(exp);
+ $("balance").textContent=money(bal);$("balance").style.color=bal<0?"#bd3e45":"#16845b";
+}
+
+/* ---------- طباعة وتصدير ---------- */
+$("print").addEventListener("click",()=>window.print());
+$("csv").addEventListener("click",()=>{
+ const rows=[["العمارة","الشقة","المالك","الحالة","المبلغ"]];
+ flats.forEach(f=>{const p=S.paid.has(f.id);rows.push([f.building,f.number,f.owner_name,p?"مؤدية":"غير مؤدية",p?S.fee:0])});
+ const a=document.createElement("a"),url=URL.createObjectURL(new Blob(["\uFEFF"+rows.map(r=>r.join(";")).join("\n")],{type:"text/csv;charset=utf-8"}));
+ a.href=url;a.download="shams-chlalat-"+monthKey+".csv";a.click();URL.revokeObjectURL(url);
+});
+</script>
+</body>
+</html>
+er("change",()=>run(loadMonth));
 $("fee").addEventListener("change",()=>run(async()=>{
  S.fee=Math.max(0,Number($("fee").value)||0);
  ok(await sb.from("month_records").update({fee:S.fee}).eq("month",monthKey));renderTotals();say("تم الحفظ.");}));
