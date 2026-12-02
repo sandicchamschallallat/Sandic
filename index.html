@@ -121,6 +121,8 @@ footer{text-align:center;color:#718096;padding:18px;font-size:12px}
 <label for="flatPick">اختر الشقة</label>
 <select id="flatPick"></select>
 <div id="flatAccount" style="margin-top:14px"></div>
+<div class="actions no-print"><button class="secondary" id="resetPw">إعادة تعيين كلمة مرور هذه الشقة</button></div>
+<p id="pwResult" class="total" aria-live="polite"></p>
 </section>
 
 <section class="panel">
@@ -213,7 +215,18 @@ async function initStaff(){
  await loadMonth();
  if(flats.length)await renderAccount(flats[0].id,$("flatAccount"));
 }
-$("flatPick").addEventListener("change",()=>run(()=>renderAccount($("flatPick").value,$("flatAccount"))));
+$("flatPick").addEventListener("change",()=>{$("pwResult").textContent="";run(()=>renderAccount($("flatPick").value,$("flatAccount")))});
+$("resetPw").addEventListener("click",()=>run(async()=>{
+ const id=Number($("flatPick").value),f=flats.find(x=>x.id===id);
+ if(!f||!confirm("إنشاء كلمة مرور جديدة للشقة "+f.building+f.number+"؟ ستتوقف كلمة المرور القديمة."))return;
+ $("pwResult").textContent="جارٍ الإنشاء...";
+ const {data,error}=await sb.functions.invoke("reset-password",{body:{flat_id:id}});
+ if(error||!data||data.error){
+  let msg=(data&&data.error)||"";
+  if(error){try{msg=(await error.context.json()).error}catch(_){msg=error.message}}
+  $("pwResult").textContent="تعذر الإنشاء: "+msg;return}
+ $("pwResult").innerHTML='اسم الدخول: <bdi dir="ltr">'+esc(f.building)+f.number+'</bdi> — كلمة المرور الجديدة: <bdi dir="ltr">'+esc(data.password)+'</bdi>';
+}));
 
 async function createMonth(){
  const prev=ok(await sb.from("month_records").select("*").lt("month",monthKey).order("month",{ascending:false}).limit(1).maybeSingle());
