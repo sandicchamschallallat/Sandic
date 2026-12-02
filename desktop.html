@@ -48,6 +48,7 @@
 
 <!-- حساب السانديك ونائبه -->
 <main id="staffApp" hidden>
+<div class="panel" id="adminBanner" hidden style="background:#fff8e1;border-color:#f0d58a;padding:12px 16px"><b>حساب المسؤول:</b> تعرض كل الحسابات، ويمكنك تعديل الأسماء وإعادة تعيين كلمات المرور ومراجعة السجل. المداخيل والمصاريف للقراءة فقط، والتعديل للسانديك ونائبه.</div>
 <section class="panel">
 <h2>إعدادات الشهر</h2>
 <div class="grid">
@@ -116,6 +117,13 @@
 <h2>أسماء السانديك ونائبه</h2>
 <div class="grid" id="staffNames"></div>
 <p class="note" id="staffNameMsg" aria-live="polite"></p>
+</section>
+
+<section class="panel" id="journalPanel" hidden>
+<h2>السجل (Journal)</h2>
+<p class="note" style="margin:0 0 10px">كل العمليات على المداخيل والمصاريف والأسماء وكلمات المرور، مع اسم المنفذ والتاريخ. لا يمكن حذفه أو تعديله من التطبيق.</p>
+<div id="journalBox"></div>
+<div class="actions no-print"><button class="secondary" id="journalRefresh">تحديث</button><button class="secondary" id="journalMore">عرض المزيد</button></div>
 </section>
 
 <section class="panel">
