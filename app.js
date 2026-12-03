@@ -15,7 +15,7 @@ function monthList(){const out=[],d=new Date(),ey=d.getFullYear(),em=d.getMonth(
  while(y<ey||(y===ey&&m<=em)){out.push(`${y}-${String(m).padStart(2,"0")}`);if(++m>12){m=1;y++}}return out}
 async function run(fn){try{await fn()}catch(e){say("خطأ: "+(e.message||e)+" — تحقق من الاتصال وحاول مجدداً.")}}
 
-let monthKey="",flats=[],S={fee:100,notes:"",paid:new Set(),expenses:[]},curUser=null,curRole="";
+let monthKey="",flats=[],S={fee:100,notes:"",paid:new Set(),locked:new Set(),expenses:[]},curUser=null,curRole="";
 const ROLE_AR={syndic:"السانديك",deputy:"نائب السانديك",admin:"المسؤول",owner:"مالك"};
 let isAdmin=false;
 function setWho(name,tail){$("who").textContent=[name,tail].filter(Boolean).join(" — ")}
@@ -68,7 +68,8 @@ sb.auth.onAuthStateChange((ev,s)=>{if(["INITIAL_SESSION","SIGNED_IN","SIGNED_OUT
 async function loadFund(box){
  let rows;try{rows=ok(await sb.rpc("monthly_summary"))}catch(e){console.error(e);box.innerHTML='<p class="note err">تعذر تحميل الصندوق: '+esc((e.message||e)+(e.hint?" — "+e.hint:""))+'</p>';return}
  const last=rows[rows.length-1];
- box.innerHTML=`<div class="grid" style="margin-bottom:12px"><div class="stat ${last&&Number(last.fund)<0?"neg":"green"}"><small>الصندوق الحالي</small><strong>${money(last?last.fund:0)}</strong></div></div>
+ let ti=null;try{ti=ok(await sb.rpc("total_income"))[0]}catch(e){console.error(e)}
+ box.innerHTML=`<div class="grid" style="margin-bottom:12px"><div class="stat ${last&&Number(last.fund)<0?"neg":"green"}"><small>الصندوق الحالي</small><strong>${money(last?last.fund:0)}</strong></div>${ti?`<div class="stat"><small>مجموع المداخيل (كل الأشهر بما فيها المسبقة)</small><strong>${money(ti.total)}</strong><small>منها مسبقة: ${money(ti.prepaid)} — ${ti.payments} مساهمة</small></div>`:""}</div>
  <div class="table-wrap"><table><thead><tr><th>الشهر</th><th>مجموع المصاريف</th><th>رصيد الشهر</th><th>الصندوق المراكم</th></tr></thead><tbody>${
  rows.slice().reverse().map(r=>`<tr><td>${mLabel(r.month)}</td><td>${money(r.expenses)}</td><td style="color:${Number(r.balance)<0?"var(--red)":"var(--green)"}">${money(r.balance)}</td><td class="total" style="color:${Number(r.fund)<0?"var(--red)":"var(--green)"}">${money(r.fund)}</td></tr>`).join("")}</tbody></table></div>
  <p class="note">الصندوق = مجموع أرصدة الأشهر السابقة (المداخيل ناقص المصاريف) يُضاف كل شهر إلى الذي يليه.</p>`;
@@ -188,9 +189,9 @@ async function loadMonth(){
  if(!m&&isAdmin){say("هذا الشهر لم يفتحه السانديك بعد.");m={fee:100,notes:""}}
  else if(!m){await createMonth();m=ok(await sb.from("month_records").select("*").eq("month",monthKey).single());}
  const [p,e]=await Promise.all([
-  sb.from("flat_payments").select("flat_id").eq("month",monthKey).then(ok),
+  sb.from("flat_payments").select("*").eq("month",monthKey).then(ok),
   sb.from("expenses").select("*").eq("month",monthKey).order("id").then(ok)]);
- S={fee:Number(m.fee),notes:m.notes||"",paid:new Set(p.map(x=>x.flat_id)),expenses:e};
+ S={fee:Number(m.fee),notes:m.notes||"",paid:new Set(p.map(x=>x.flat_id)),locked:new Set(p.filter(x=>x.locked).map(x=>x.flat_id)),expenses:e};
  try{const fr=ok(await sb.rpc("monthly_summary")),bf=fr.filter(r=>r.month<monthKey);S.prevFund=bf.length?Number(bf[bf.length-1].fund):0}catch(e){console.error(e);S.prevFund=0}
  $("fee").value=S.fee;$("notes").value=S.notes;
  renderFlats();renderExpenses();renderTotals();say("");
@@ -210,26 +211,27 @@ function renderFlats(){
   const list=by[code],n=list.filter(f=>S.paid.has(f.id)).length,div=document.createElement("div");
   div.className="bld";
   div.innerHTML=`<h3>عمارة ${esc(code)} <small>${n}/${list.length} مؤدية — ${money(n*S.fee)}</small></h3><div class="chips">${
-   list.map(f=>{const p=S.paid.has(f.id);return `<button class="chip ${p?"paid":"unpaid"}" data-id="${f.id}" aria-pressed="${p}" title="${esc(f.owner_name)}">${f.number} ${p?"✓":"✗"}</button>`}).join("")}</div>`;
+   list.map(f=>{const p=S.paid.has(f.id),lk=S.locked.has(f.id);return `<button class="chip ${p?"paid":"unpaid"}" data-id="${f.id}" aria-pressed="${p}" ${lk?"disabled":""} title="${esc(f.owner_name)}${lk?" — مساهمة مثبتة":""}">${f.number} ${p?"✓":"✗"}${lk?"🔒":""}</button>`}).join("")}</div>`;
   box.appendChild(div);
  });
 }
 $("flatsBox").addEventListener("click",e=>{const b=e.target.closest(".chip");if(b)run(()=>togglePaid(Number(b.dataset.id)))});
 async function togglePaid(id){
+ if(S.locked.has(id)){say("هذه المساهمة مثبتة ولا يمكن تغييرها.");return}
  if(S.paid.has(id)){ok(await sb.from("flat_payments").delete().eq("flat_id",id).eq("month",monthKey));S.paid.delete(id)}
  else{ok(await sb.from("flat_payments").insert({flat_id:id,month:monthKey}));S.paid.add(id)}
  renderFlats();renderTotals();
 }
 async function setAll(full){
- if(full){ok(await sb.from("flat_payments").upsert(flats.map(f=>({flat_id:f.id,month:monthKey}))));S.paid=new Set(flats.map(f=>f.id))}
- else{ok(await sb.from("flat_payments").delete().eq("month",monthKey));S.paid=new Set()}
+ if(full){ok(await sb.from("flat_payments").upsert(flats.map(f=>({flat_id:f.id,month:monthKey})),{ignoreDuplicates:true}));S.paid=new Set(flats.map(f=>f.id))}
+ else{ok(await sb.from("flat_payments").delete().eq("month",monthKey).eq("locked",false));S.paid=new Set(S.locked)}
  renderFlats();renderTotals();say(full?"تم تحديد جميع الشقق مؤدية.":"تم إلغاء أداء جميع الشقق.");
 }
 $("markAllPaid").addEventListener("click",()=>{if(confirm("تحديد جميع الشقق مؤدية لهذا الشهر؟"))run(()=>setAll(true))});
 $("clearAllPaid").addEventListener("click",()=>{if(confirm("إلغاء أداء جميع الشقق لهذا الشهر؟"))run(()=>setAll(false))});
 
 /* ---------- جدول السنة ---------- */
-let gridPaid=new Set();
+let gridPaid=new Set(),gridLocked=new Set();
 function seasonMonths(y){const out=[];for(let i=0;i<12;i++){const m=8+i,yy=m>12?y+1:y,mm=m>12?m-12:m;out.push(`${yy}-${String(mm).padStart(2,"0")}`)}return out}
 async function initGrid(){
  $("gridBld").innerHTML=[...new Set(flats.map(f=>f.building))].map(c=>`<option>${esc(c)}</option>`).join("");
@@ -240,16 +242,16 @@ async function initGrid(){
 async function loadGrid(){
  const code=$("gridBld").value,months=seasonMonths(Number($("gridSeason").value));
  const ids=flats.filter(f=>f.building===code).map(f=>f.id);
- const p=ok(await sb.from("flat_payments").select("flat_id,month").in("flat_id",ids).in("month",months));
- gridPaid=new Set(p.map(x=>x.flat_id+"|"+x.month));renderGrid();
+ const p=ok(await sb.from("flat_payments").select("*").in("flat_id",ids).in("month",months));
+ gridPaid=new Set(p.map(x=>x.flat_id+"|"+x.month));gridLocked=new Set(p.filter(x=>x.locked).map(x=>x.flat_id+"|"+x.month));renderGrid();
 }
 function renderGrid(){
  const code=$("gridBld").value,months=seasonMonths(Number($("gridSeason").value)),list=flats.filter(f=>f.building===code);
  let h=`<thead><tr><th>الشقة</th>${months.map(m=>`<th>${MONTHS[+m.slice(5)-1]}</th>`).join("")}<th>السنة</th></tr></thead><tbody>`;
  list.forEach(f=>{
   const n=months.filter(m=>gridPaid.has(f.id+"|"+m)).length;
-  h+=`<tr><th scope="row">${esc(code)}${f.number}</th>${months.map(m=>{const p=gridPaid.has(f.id+"|"+m);
-   return `<td><button class="chip ${p?"paid":"unpaid"}" data-f="${f.id}" data-m="${m}" aria-pressed="${p}" aria-label="${esc(code)}${f.number} ${mLabel(m)}">${p?"✓":"✗"}</button></td>`}).join("")}<td><button class="secondary" data-row="${f.id}">${n}/12 — الكل</button></td></tr>`;
+  h+=`<tr><th scope="row">${esc(code)}${f.number}</th>${months.map(m=>{const p=gridPaid.has(f.id+"|"+m),lk=gridLocked.has(f.id+"|"+m);
+   return `<td><button class="chip ${p?"paid":"unpaid"}" data-f="${f.id}" data-m="${m}" aria-pressed="${p}" ${lk?"disabled":""} aria-label="${esc(code)}${f.number} ${mLabel(m)}${lk?" مثبتة":""}">${p?"✓":"✗"}${lk?"🔒":""}</button></td>`}).join("")}<td><button class="secondary" data-row="${f.id}">${n}/12 — الكل</button></td></tr>`;
  });
  h+=`</tbody><tfoot><tr><td class="total">المؤدية</td>${months.map(m=>`<td class="total">${list.filter(f=>gridPaid.has(f.id+"|"+m)).length}/${list.length}</td>`).join("")}<td></td></tr></tfoot>`;
  $("gridTable").innerHTML=h;
@@ -264,14 +266,17 @@ $("gridTable").addEventListener("click",e=>{
  const c=e.target.closest(".chip"),r=e.target.closest("[data-row]");
  if(c)run(async()=>{
   const id=Number(c.dataset.f),m=c.dataset.m,was=gridPaid.has(id+"|"+m);
+  if(gridLocked.has(id+"|"+m)){say("هذه المساهمة مثبتة ولا يمكن تغييرها.");return}
   if(was)ok(await sb.from("flat_payments").delete().eq("flat_id",id).eq("month",m));
   else ok(await sb.from("flat_payments").insert({flat_id:id,month:m}));
   syncCell(id,m,!was);renderGrid();renderFlats();renderTotals();
  });
  if(r)run(async()=>{
-  const id=Number(r.dataset.row),months=seasonMonths(Number($("gridSeason").value)),all=months.every(m=>gridPaid.has(id+"|"+m));
+  const id=Number(r.dataset.row),months=seasonMonths(Number($("gridSeason").value)).filter(m=>!gridLocked.has(id+"|"+m));
+  if(!months.length){say("كل أشهر هذه الشقة مثبتة.");return}
+  const all=months.every(m=>gridPaid.has(id+"|"+m));
   if(all)ok(await sb.from("flat_payments").delete().eq("flat_id",id).in("month",months));
-  else ok(await sb.from("flat_payments").upsert(months.map(m=>({flat_id:id,month:m}))));
+  else ok(await sb.from("flat_payments").upsert(months.map(m=>({flat_id:id,month:m})),{ignoreDuplicates:true}));
   months.forEach(m=>syncCell(id,m,!all));renderGrid();renderFlats();renderTotals();
  });
 });
@@ -305,7 +310,10 @@ $("addExpense").addEventListener("click",()=>run(async()=>{
 }));
 
 /* ---------- المجاميع ---------- */
+let fundTimer=null;
+function refreshFundSoon(){clearTimeout(fundTimer);fundTimer=setTimeout(()=>{if(!$("staffApp").hidden)run(()=>loadFund($("fundStaff")))},600)}
 function renderTotals(){
+ refreshFundSoon();
  const total=flats.length,paid=flats.filter(f=>S.paid.has(f.id)).length,income=paid*S.fee;
  const sum=k=>S.expenses.filter(e=>e.kind===k).reduce((s,e)=>s+(Number(e.amount)||0),0);
  const exp=sum("fixed")+sum("variable"),bal=income-exp;
