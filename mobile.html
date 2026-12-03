@@ -8,8 +8,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1d6fa5">
 <title>تدبير السانديك - إقامة شمس الشلالات</title>
-<link rel="stylesheet" href="desktop.css?v=9">
-<link rel="stylesheet" href="mobile.css?v=9">
+<link rel="stylesheet" href="desktop.css?v=11">
+<link rel="stylesheet" href="mobile.css?v=11">
 </head>
 <body data-tab-active="summary">
 <header>
@@ -125,6 +125,19 @@
 </div>
 </section>
 
+<section class="panel" data-tab="more" id="remPanel">
+<h2>رسائل التذكير للمتأخرين</h2>
+<p class="note" style="margin:0 0 10px">الملاك الذين لم يؤدّوا أكثر من شهر حتى الشهر الحالي. تُبنى الرسالة من آخر حالة للحسابات لحظة الطباعة. اكتب اسم المالك في الخانة ليظهر في الرسالة، وإن تركتها فارغة يبقى سطر تكتبه بخط اليد.</p>
+<div class="inline no-print">
+<div style="max-width:220px"><label for="remMin">أقل عدد أشهر غير مؤداة</label><input id="remMin" type="number" min="2" value="2"></div>
+<button class="secondary" id="remRefresh">تحديث القائمة</button>
+<button id="remPrintAll">طباعة كل الرسائل</button>
+</div>
+<p class="note" id="remSummary" aria-live="polite"></p>
+<div class="table-wrap"><table><thead><tr><th>الشقة</th><th>اسم المالك</th><th>أشهر غير مؤداة</th><th>المبلغ المتبقي</th><th class="no-print">رسالة</th></tr></thead>
+<tbody id="remRows"></tbody></table></div>
+</section>
+
 <section class="panel" data-tab="more">
 <h2>أسماء السانديك ونائبه</h2>
 <div class="grid" id="staffNames"></div>
@@ -168,6 +181,7 @@
 <p class="note" id="status" aria-live="polite"></p>
 </section>
 </main>
+<div id="letters" aria-hidden="true"></div>
 <footer>إقامة شمس الشلالات — دفتر حسابات شهري مبسط · <a href="desktop.html" data-ver="desktop">عرض نسخة الحاسوب</a></footer>
 <nav class="tabbar no-print" id="tabbar" hidden aria-label="التنقل">
 <button data-go="summary" class="on"><span>📊</span>الملخص</button>
@@ -187,6 +201,6 @@
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
