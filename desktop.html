@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تدبير السانديك - إقامة شمس الشلالات</title>
-<link rel="stylesheet" href="desktop.css?v=6">
+<link rel="stylesheet" href="desktop.css?v=7">
 </head>
 <body>
 <header>
@@ -98,12 +98,21 @@
 <tbody id="fixedRows"></tbody>
 <tfoot><tr><td class="total">مجموع الثابتة</td><td id="fixedTotal" class="total"></td><td></td></tr></tfoot>
 </table></div>
+<div class="actions no-print" id="expActionsFixed">
+<button class="danger" id="resetFixed">تصفير الثابتة</button>
+<button class="secondary" id="restoreFixed">↩ استرجاع الثابتة</button>
+<label class="note" style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" id="expAllMonths" style="width:auto"> تطبيق على كل الأشهر (وليس هذا الشهر فقط)</label>
+</div>
 <h2 style="margin-top:22px">المصاريف المتغيرة</h2>
 <div class="table-wrap"><table>
 <thead><tr><th>بيان المصروف</th><th>المبلغ (درهم)</th><th class="no-print">حذف</th></tr></thead>
 <tbody id="variableRows"></tbody>
 <tfoot><tr><td class="total">مجموع المتغيرة</td><td id="variableTotal" class="total"></td><td></td></tr></tfoot>
 </table></div>
+<div class="actions no-print" id="expActionsVar">
+<button class="danger" id="resetVar">تصفير المتغيرة</button>
+<button class="secondary" id="restoreVar">↩ استرجاع المتغيرة</button>
+</div>
 <p class="total" style="margin-top:12px">مجموع المصاريف: <span id="expenseFooter"></span></p>
 <div class="inline no-print" style="margin-top:12px">
 <div><label for="newExpenseName">مصروف جديد</label><input id="newExpenseName" placeholder="مثلاً: إصلاح المصعد"></div>
@@ -159,6 +168,6 @@
 <footer>إقامة شمس الشلالات — دفتر حسابات شهري مبسط · <a href="mobile.html" data-ver="mobile">عرض نسخة الهاتف</a></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
