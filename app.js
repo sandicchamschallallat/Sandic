@@ -103,7 +103,7 @@ function applyAdminMode(on){
  isAdmin=on;
  $("journalPanel").hidden=!on;$("adminBanner").hidden=!on;
  [$("fee"),$("notes"),$("markAllPaid"),$("clearAllPaid"),$("flatsBox"),$("gridTable"),
-  $("fixedRows").closest(".table-wrap"),$("variableRows").closest(".table-wrap"),$("newExpenseName").closest(".inline")]
+  $("fixedRows").closest(".table-wrap"),$("variableRows").closest(".table-wrap"),$("newExpenseName").closest(".inline"),$("expActionsFixed"),$("expActionsVar")]
   .forEach(el=>on?el.setAttribute("inert",""):el.removeAttribute("inert"));
 }
 let jLimit=100;
@@ -294,13 +294,23 @@ function renderExpenses(){
  document.querySelectorAll("#fixedRows input,#variableRows input").forEach(inp=>inp.addEventListener("change",()=>run(async()=>{
   const e=S.expenses.find(x=>x.id==inp.dataset.id),f=inp.dataset.f;
   e[f]=f==="amount"?Math.max(0,Number(inp.value)||0):inp.value;
-  ok(await sb.from("expenses").update({[f]:e[f]}).eq("id",e.id));renderTotals();say("تم الحفظ.");
+  ok(await sb.from("expenses").update(f==="amount"?{amount:e.amount,prev_amount:null}:{[f]:e[f]}).eq("id",e.id));renderTotals();say("تم الحفظ.");
  })));
  document.querySelectorAll("#fixedRows [data-del],#variableRows [data-del]").forEach(btn=>btn.addEventListener("click",()=>run(async()=>{
   ok(await sb.from("expenses").delete().eq("id",btn.dataset.del));
   S.expenses=S.expenses.filter(x=>x.id!=btn.dataset.del);renderExpenses();renderTotals();say("تم الحذف.");
  })));
 }
+async function expAction(fn,kind,msg){
+ const all=$("expAllMonths").checked;
+ if(!confirm(msg+(all?" في كل الأشهر؟":" لهذا الشهر؟")))return;
+ const n=ok(await sb.rpc(fn,{p_kind:kind,p_month:all?null:monthKey}));
+ await loadMonth();say(n?"تم ("+n+" بند).":"لا توجد بنود مطابقة.");
+}
+$("resetFixed").addEventListener("click",()=>run(()=>expAction("reset_expenses","fixed","تصفير المصاريف الثابتة (يمكن استرجاعها)")));
+$("restoreFixed").addEventListener("click",()=>run(()=>expAction("restore_expenses","fixed","استرجاع المصاريف الثابتة")));
+$("resetVar").addEventListener("click",()=>run(()=>expAction("reset_expenses","variable","تصفير المصاريف المتغيرة (يمكن استرجاعها)")));
+$("restoreVar").addEventListener("click",()=>run(()=>expAction("restore_expenses","variable","استرجاع المصاريف المتغيرة")));
 $("addExpense").addEventListener("click",()=>run(async()=>{
  const name=$("newExpenseName").value.trim(),amount=Math.max(0,Number($("newExpenseAmount").value)||0);
  if(!name){$("newExpenseName").focus();return}
