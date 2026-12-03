@@ -12,7 +12,7 @@
 document.addEventListener("click",function(e){var a=e.target.closest("[data-ver]");if(a)try{localStorage.setItem("ver",a.dataset.ver)}catch(_){}});
 var v=null;try{v=localStorage.getItem("ver")}catch(_){}
 if(v!=="mobile"&&v!=="desktop")v=(matchMedia("(max-width:820px)").matches||/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent))?"mobile":"desktop";
-location.replace(v+".html?v=9");
+location.replace(v+".html?v=11");
 </script>
 </body>
 </html>
