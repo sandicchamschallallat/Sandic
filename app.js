@@ -17,7 +17,7 @@ async function run(fn){try{await fn()}catch(e){say("خطأ: "+(e.message||e)+" �
 
 let monthKey="",flats=[],S={fee:100,notes:"",paid:new Set(),locked:new Set(),expenses:[]},curUser=null,curRole="";
 const ROLE_AR={syndic:"السانديك",deputy:"نائب السانديك",admin:"المسؤول",owner:"مالك"};
-let isAdmin=false;
+let isAdmin=false,expFrom=null,expTo=null,expLocked=false;
 function setWho(name,tail){$("who").textContent=[name,tail].filter(Boolean).join(" — ")}
 
 /* ---------- الدخول والأدوار ---------- */
@@ -99,12 +99,18 @@ async function renderAccount(flatId,box){
 }
 
 /* ---------- السانديك ونائبه ---------- */
+function applyLocks(){
+ const set=(el,on)=>on?el.setAttribute("inert",""):el.removeAttribute("inert");
+ [$("fee"),$("notes"),$("markAllPaid"),$("clearAllPaid"),$("flatsBox"),$("gridTable")].forEach(el=>set(el,isAdmin));
+ [$("fixedRows").closest(".table-wrap"),$("variableRows").closest(".table-wrap"),$("newExpenseName").closest(".inline"),$("expActionsFixed"),$("expActionsVar")]
+  .forEach(el=>set(el,isAdmin||expLocked));
+ $("archiveBanner").hidden=!expLocked;
+ if(expLocked)$("archiveBanner").innerHTML="<b>مصاريف مغلقة:</b> مصاريف الأشهر من "+esc(mLabel(expFrom))+" إلى "+esc(mLabel(expTo))+" للقراءة فقط.";
+}
 function applyAdminMode(on){
  isAdmin=on;
  $("journalPanel").hidden=!on;$("adminBanner").hidden=!on;
- [$("fee"),$("notes"),$("markAllPaid"),$("clearAllPaid"),$("flatsBox"),$("gridTable"),
-  $("fixedRows").closest(".table-wrap"),$("variableRows").closest(".table-wrap"),$("newExpenseName").closest(".inline"),$("expActionsFixed"),$("expActionsVar")]
-  .forEach(el=>on?el.setAttribute("inert",""):el.removeAttribute("inert"));
+ applyLocks();
 }
 let jLimit=100;
 async function loadJournal(){
@@ -194,6 +200,9 @@ async function loadMonth(){
  S={fee:Number(m.fee),notes:m.notes||"",paid:new Set(p.map(x=>x.flat_id)),locked:new Set(p.filter(x=>x.locked).map(x=>x.flat_id)),expenses:e};
  try{const fr=ok(await sb.rpc("monthly_summary")),bf=fr.filter(r=>r.month<monthKey);S.prevFund=bf.length?Number(bf[bf.length-1].fund):0}catch(e){console.error(e);S.prevFund=0}
  $("fee").value=S.fee;$("notes").value=S.notes;
+ try{const r=ok(await sb.from("app_settings").select("key,value").in("key",["expenses_lock_from","expenses_lock_to"]));
+  expFrom=(r.find(x=>x.key==="expenses_lock_from")||{}).value||null;expTo=(r.find(x=>x.key==="expenses_lock_to")||{}).value||null}catch(e){expFrom=expTo=null}
+ expLocked=!!(expFrom&&expTo&&monthKey>=expFrom&&monthKey<=expTo);applyLocks();
  renderFlats();renderExpenses();renderTotals();say("");
 }
 $("month").addEventListener("change",()=>run(loadMonth));
