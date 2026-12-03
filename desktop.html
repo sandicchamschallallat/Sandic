@@ -1,70 +1,188 @@
-:root{--navy:#10304a;--blue:#1d6fa5;--teal:#14a3a8;--bg:#eef3f7;--green:#12805a;--red:#c0392b;--line:#e2e9ef;--shadow:0 1px 2px rgba(16,48,74,.06),0 10px 28px rgba(16,48,74,.08)}
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(1100px 380px at 50% -120px,#cfe6f4,transparent),var(--bg);color:#1b2a38;font-family:"Cairo","Tajawal",Tahoma,Arial,sans-serif;line-height:1.75}
-header{background:linear-gradient(135deg,#0d2b44 0%,#1d6fa5 62%,#14a3a8 100%);color:#fff;padding:24px 16px 28px;text-align:center;border-radius:0 0 30px 30px;box-shadow:0 12px 32px rgba(16,48,74,.28)}
-.logo{width:68px;height:68px;margin:0 auto 6px;background:rgba(255,255,255,.12);border-radius:20px;display:grid;place-items:center}
-header h1{margin:0;font-size:26px;font-weight:700;letter-spacing:.2px}header p{margin:4px 0 0;color:#dcecf7;font-size:14px}
-#who{color:#ffe08a!important;font-size:16px}
-.hbtns{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
-.hbtns button{background:rgba(255,255,255,.16);color:#fff;box-shadow:none;padding:7px 14px;font-size:13px;border:1px solid rgba(255,255,255,.3)}
-.hbtns button:hover{background:rgba(255,255,255,.28)}
-main{max-width:1100px;margin:22px auto;padding:0 14px}
-.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px;box-shadow:var(--shadow)}
-h2{font-size:18px;color:var(--navy);margin:0 0 14px;display:flex;align-items:center;gap:10px;font-weight:700}
-h2::before{content:"";width:5px;height:22px;border-radius:4px;background:linear-gradient(var(--blue),var(--teal));flex:none}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-.stat{padding:14px 16px;border-radius:14px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--blue);box-shadow:0 2px 8px rgba(16,48,74,.05)}
-.stat small{display:block;color:#64748b;font-size:13px}.stat strong{font-size:22px;color:var(--navy);display:block;margin-top:2px}
-.stat.green{border-top-color:var(--green)}.stat.green strong{color:var(--green)}
-.stat.neg{border-top-color:var(--red);background:#fff6f5;border-color:#f1c4c0}.stat.neg strong{color:var(--red)}
-label{display:block;font-size:13px;color:#526273;margin-bottom:5px;font-weight:600}
-input,textarea,select{width:100%;padding:10px 12px;border:1.5px solid #cfd9e2;border-radius:10px;font:inherit;background:#fbfdfe;color:#1b2a38;transition:border-color .15s,box-shadow .15s}
-input:focus,textarea:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,111,165,.18)}
-input[type=number],input[type=email],input[type=password],#email{direction:ltr;text-align:right}
-table{width:100%;border-collapse:collapse;min-width:480px}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right}
-th{background:#f1f6fa;color:#3f566b;font-size:13px;font-weight:700}tbody tr:hover{background:#f8fbfd}
-.table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}.table-wrap table{border-collapse:separate;border-spacing:0}
-.inline{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.inline>div{flex:1;min-width:140px}
-button{border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;background:linear-gradient(135deg,#1d6fa5,#1a86b8);color:#fff;box-shadow:0 2px 6px rgba(29,111,165,.3);transition:transform .08s,filter .15s}
-button:hover{filter:brightness(1.07)}button:active{transform:scale(.97)}
-button.secondary{background:#e8eff5;color:#27425a;box-shadow:none}
-button.danger{background:#fdecec;color:var(--red);padding:6px 12px;box-shadow:none}
-button.success{background:linear-gradient(135deg,#12805a,#1a9b70);box-shadow:0 2px 6px rgba(18,128,90,.3)}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.note{font-size:12.5px;color:#68798a;margin-top:8px}.total{font-weight:700;color:var(--navy)}
-#login{max-width:400px;margin:36px auto}#login .panel{padding:24px}#login .panel>*+*{margin-top:14px}.err{color:var(--red)}
-.paid{background:#e4f6ec;color:#0d6b49;border:1.5px solid #9fd6bb}
-.unpaid{background:#fdeceb;color:#b02a22;border:1.5px solid #f0b6b1}
-.bld{margin-bottom:16px;padding:12px;border-radius:14px;background:#f7fafc;border:1px solid var(--line)}
-.bld h3{margin:0 0 10px;font-size:15px;color:var(--navy)}.bld small{color:#64748b;font-weight:normal}
-.chips{display:flex;flex-wrap:wrap;gap:7px}.chip{min-width:58px;padding:7px 9px;box-shadow:none;font-weight:700;transition:transform .08s}
-.chip:hover{transform:translateY(-1px)}
-.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.mcard{border-radius:14px;padding:12px;display:flex;flex-direction:column;font-size:13px;gap:2px}.mcard b{font-size:15px}
-#gridTable{min-width:820px}#gridTable td,#gridTable th{padding:6px 4px;text-align:center;white-space:nowrap}
-#gridTable .chip{min-width:34px;padding:6px 4px}#gridTable th[scope=row]{position:sticky;right:0;background:#f1f6fa}
-footer{text-align:center;color:#7a8a99;padding:22px;font-size:12.5px}
-:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
-@media(max-width:600px){header h1{font-size:21px}.panel{padding:15px;border-radius:15px}main{padding:0 10px}.stat strong{font-size:19px}}
-@media print{body{background:#fff}header{box-shadow:none;border-radius:0}.hbtns,button,.no-print{display:none!important}.panel{break-inside:avoid;box-shadow:none}main{max-width:none;margin:0}}
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تدبير السانديك - إقامة شمس الشلالات</title>
+<link rel="stylesheet" href="desktop.css?v=12">
+</head>
+<body>
+<header>
+<div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46"><circle cx="24" cy="17" r="8" fill="#f6c453"/><g stroke="#f6c453" stroke-width="2.5" stroke-linecap="round"><path d="M24 3v3M10 17H7M41 17h-3M14 7l2 2M34 7l-2 2"/></g><path d="M7 33c5 4 9-4 17 0s12 4 17 0M7 41c5 4 9-4 17 0s12 4 17 0" fill="none" stroke="#bfe3f5" stroke-width="3" stroke-linecap="round"/></svg></div>
+<h1>تطبيق تدبير السانديك</h1>
+<p>إقامة شمس الشلالات — تتبع المداخيل والمصاريف والواجبات الشهرية</p>
+<p id="who" style="font-weight:bold"></p>
+<div class="hbtns no-print"><button id="changePw" hidden>تغيير كلمة المرور</button><button id="logout" hidden>تسجيل الخروج</button></div>
+</header>
 
-[hidden]{display:none!important}
-[inert]{opacity:.85}
-.chip:disabled{cursor:not-allowed;filter:none;transform:none}
+<main id="login" hidden>
+<div class="panel">
+<h2>تسجيل الدخول</h2>
+<div><label for="email">اسم الدخول (مثال: A5 أي العمارة A الشقة 5)</label><input id="email" autocomplete="username" autocapitalize="none"></div>
+<div><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div>
+<button id="loginBtn">دخول</button>
+<p class="note err" id="loginErr" aria-live="polite"></p>
+</div>
+</main>
 
-/* رسائل التذكير المطبوعة */
-#letters{display:none}
-.letter{font-family:"Cairo","Tajawal",Tahoma,Arial,sans-serif;font-size:12pt;line-height:1.8;padding:12mm 14mm;color:#000;page-break-after:always;background:#fff}
-.letter:last-child{page-break-after:auto}
-.lh{display:flex;justify-content:space-between;margin-bottom:14px;border-bottom:2px solid #000;padding-bottom:8px}
-.letter h3{text-align:center;text-decoration:underline;margin:14px 0;font-size:15pt}
-.lm{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0 12px}.lm span{border:1px solid #000;padding:0 8px;font-size:12pt;border-radius:4px}
-.ls{display:flex;justify-content:space-between;margin-top:30px}
-@media print{
- body.has-letters header,body.has-letters main,body.has-letters footer,body.has-letters .tabbar{display:none!important}
- body.has-letters #letters{display:block}
- body.has-letters{background:#fff}
-}
-.letter p{text-align:justify;margin:6px 0}
-.letter .lt{text-align:center;font-weight:700;margin-bottom:4px}
-.mcard.na{background:#f1f5f9;color:#64748b;border:1.5px dashed #cbd5e1}
+<main id="pwMain" hidden>
+<section class="panel">
+<h2>تغيير كلمة المرور</h2>
+<div class="grid">
+<div><label for="newPw">كلمة المرور الجديدة (6 أحرف على الأقل)</label><input id="newPw" type="password" autocomplete="new-password"></div>
+<div><label for="newPw2">أعد كتابتها</label><input id="newPw2" type="password" autocomplete="new-password"></div>
+</div>
+<div class="actions"><button id="savePw">حفظ كلمة المرور</button><button class="secondary" id="cancelPw">إغلاق</button></div>
+<p class="note" id="pwMsg" aria-live="polite"></p>
+</section>
+</main>
+
+<!-- حساب المالك: يرى شقته فقط -->
+<main id="ownerApp" hidden>
+<section class="panel"><h2>حسابي</h2><div id="ownerBox"></div></section>
+<section class="panel"><h2>الصندوق</h2><div id="fundOwner"></div></section>
+</main>
+
+<!-- حساب السانديك ونائبه -->
+<main id="staffApp" hidden>
+<div class="panel" id="adminBanner" hidden style="background:#fff8e1;border-color:#f0d58a;padding:12px 16px"><b>حساب المسؤول:</b> تعرض كل الحسابات، ويمكنك تعديل الأسماء وإعادة تعيين كلمات المرور ومراجعة السجل. المداخيل والمصاريف للقراءة فقط، والتعديل للسانديك ونائبه.</div>
+<div class="panel" id="archiveBanner" hidden style="background:#eef6ff;border-color:#b8d6f2;padding:12px 16px"></div>
+<section class="panel">
+<h2>إعدادات الشهر</h2>
+<div class="grid">
+<div><label for="month">الشهر والسنة</label><input id="month" type="month" min="2024-08"></div>
+<div><label for="fee">الواجب الشهري لكل شقة (درهم) — لهذا الشهر</label><input id="fee" type="number" min="0" value="100"></div>
+</div>
+<p class="note">عند فتح شهر جديد تُنسخ المصاريف الثابتة بمبالغها من الشهر السابق، وتُنسخ المتغيرة بمبلغ صفر، وتبدأ كل الشقق غير مؤدية.</p>
+</section>
+
+<section class="panel">
+<h2>ملخص الحسابات الشهرية</h2>
+<div class="grid">
+<div class="stat"><small>المداخيل المتوقعة</small><strong id="expected"></strong></div>
+<div class="stat green"><small>المداخيل المحصلة</small><strong id="collected"></strong></div>
+<div class="stat"><small>الواجبات غير المحصلة</small><strong id="unpaid"></strong></div>
+<div class="stat"><small>مجموع المصاريف</small><strong id="expensesTotal"></strong></div>
+<div class="stat"><small>الرصيد الشهري</small><strong id="balance"></strong></div>
+<div class="stat green"><small>الصندوق المراكم (حتى هذا الشهر)</small><strong id="fund"></strong></div>
+</div>
+</section>
+
+<section class="panel">
+<h2>أداء الواجب حسب الشقة</h2>
+<p class="note" style="margin:0 0 10px">اضغط على رقم الشقة لتبديل حالتها: أخضر ✓ مؤدية، أحمر ✗ غير مؤدية.</p>
+<div class="actions no-print" style="margin:0 0 12px">
+<button class="success" id="markAllPaid">تحديد جميع الشقق مؤدية</button>
+<button class="secondary" id="clearAllPaid">إلغاء أداء جميع الشقق</button>
+</div>
+<div id="flatsBox"></div>
+<p class="total">المجموع: <span id="paidSum"></span> شقة مؤدية من <span id="flatsSum"></span> (غير مؤدية: <span id="unpaidSum"></span>)</p>
+</section>
+
+<section class="panel">
+<h2>جدول السنة: الشقق × الأشهر</h2>
+<div class="grid" style="margin-bottom:12px">
+<div><label for="gridBld">العمارة</label><select id="gridBld"></select></div>
+<div><label for="gridSeason">الموسم (من غشت إلى يوليوز)</label><select id="gridSeason"></select></div>
+</div>
+<p class="note" style="margin:0 0 10px">اضغط على أي خانة لتبديلها: أخضر ✓ مؤدية، أحمر ✗ غير مؤدية. زر "الكل" يحدد الشقة مؤدية في الأشهر الاثني عشر كلها، وضغطه مرة ثانية يلغيها.</p>
+<div class="table-wrap"><table id="gridTable"></table></div>
+</section>
+
+<section class="panel">
+<h2>المصاريف الثابتة</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>بيان المصروف</th><th>المبلغ (درهم)</th><th class="no-print">حذف</th></tr></thead>
+<tbody id="fixedRows"></tbody>
+<tfoot><tr><td class="total">مجموع الثابتة</td><td id="fixedTotal" class="total"></td><td></td></tr></tfoot>
+</table></div>
+<div class="actions no-print" id="expActionsFixed">
+<button class="danger" id="resetFixed">تصفير الثابتة</button>
+<button class="secondary" id="restoreFixed">↩ استرجاع الثابتة</button>
+<label class="note" style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" id="expAllMonths" style="width:auto"> تطبيق على كل الأشهر (وليس هذا الشهر فقط)</label>
+</div>
+<h2 style="margin-top:22px">المصاريف المتغيرة</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>بيان المصروف</th><th>المبلغ (درهم)</th><th class="no-print">حذف</th></tr></thead>
+<tbody id="variableRows"></tbody>
+<tfoot><tr><td class="total">مجموع المتغيرة</td><td id="variableTotal" class="total"></td><td></td></tr></tfoot>
+</table></div>
+<div class="actions no-print" id="expActionsVar">
+<button class="danger" id="resetVar">تصفير المتغيرة</button>
+<button class="secondary" id="restoreVar">↩ استرجاع المتغيرة</button>
+</div>
+<p class="total" style="margin-top:12px">مجموع المصاريف: <span id="expenseFooter"></span></p>
+<div class="inline no-print" style="margin-top:12px">
+<div><label for="newExpenseName">مصروف جديد</label><input id="newExpenseName" placeholder="مثلاً: إصلاح المصعد"></div>
+<div><label for="newExpenseKind">النوع</label><select id="newExpenseKind"><option value="fixed">ثابت</option><option value="variable">متغير</option></select></div>
+<div><label for="newExpenseAmount">المبلغ بالدرهم</label><input id="newExpenseAmount" type="number" min="0" placeholder="0"></div>
+<button id="addExpense">+ إضافة مصروف</button>
+</div>
+</section>
+
+<section class="panel" id="remPanel">
+<h2>إنذارات الأداء للممتنعين (القانون 18.00)</h2>
+<p class="note" style="margin:0 0 10px">الملاك الذين لم يؤدّوا أكثر من شهر. تُحسب الأشهر من أول مساهمة لكل شقة، فلا دين على من كانت شقته فارغة ثم بدأ الأداء. يُبنى الإنذار من آخر حالة للحسابات لحظة الطباعة. اكتب اسم المالك في الخانة ليظهر فيه. <b>تنبيه:</b> هذا نموذج، ولا يرتب أثره القانوني (المادة 25) إلا إذا بُلِّغ برسالة مضمونة مع إشعار بالتوصل أو بوسيلة تبليغ قانونية، ويستحسن عرضه على محامٍ قبل اعتماده.</p>
+<div class="inline no-print">
+<div style="max-width:220px"><label for="remMin">أقل عدد أشهر غير مؤداة</label><input id="remMin" type="number" min="2" value="2"></div>
+<button class="secondary" id="remRefresh">تحديث القائمة</button>
+<button id="remPrintAll">طباعة كل الإنذارات</button>
+</div>
+<p class="note" id="remSummary" aria-live="polite"></p>
+<div class="table-wrap"><table><thead><tr><th>الشقة</th><th>اسم المالك</th><th>أشهر غير مؤداة</th><th>المبلغ المتبقي</th><th class="no-print">رسالة</th></tr></thead>
+<tbody id="remRows"></tbody></table></div>
+</section>
+
+<section class="panel">
+<h2>أسماء السانديك ونائبه</h2>
+<div class="grid" id="staffNames"></div>
+<p class="note" id="staffNameMsg" aria-live="polite"></p>
+</section>
+
+<section class="panel" id="journalPanel" hidden>
+<h2>السجل (Journal)</h2>
+<p class="note" style="margin:0 0 10px">كل العمليات على المداخيل والمصاريف والأسماء وكلمات المرور، مع اسم المنفذ والتاريخ. لا يمكن حذفه أو تعديله من التطبيق.</p>
+<div id="journalBox"></div>
+<div class="actions no-print"><button class="secondary" id="journalRefresh">تحديث</button><button class="secondary" id="journalMore">عرض المزيد</button></div>
+</section>
+
+<section class="panel">
+<h2>الصندوق حسب الأشهر</h2>
+<div id="fundStaff"></div>
+<div class="actions no-print"><button class="secondary" id="refreshFund">تحديث الصندوق</button></div>
+</section>
+
+<section class="panel">
+<h2>حساب شقة (عرض فقط)</h2>
+<label for="flatPick">اختر الشقة</label>
+<select id="flatPick"></select>
+<div class="inline no-print" style="margin-top:12px">
+<div><label for="ownerName">اسم المالك</label><input id="ownerName" placeholder="اسم مالك هذه الشقة"></div>
+<button id="saveOwner">حفظ الاسم</button>
+</div>
+<p class="note" id="nameMsg" aria-live="polite"></p>
+<div id="flatAccount" style="margin-top:14px"></div>
+<div class="actions no-print"><button class="secondary" id="resetPw">إعادة تعيين كلمة مرور هذه الشقة</button></div>
+<p id="pwResult" class="total" aria-live="polite"></p>
+</section>
+
+<section class="panel">
+<h2>ملاحظات الشهر</h2>
+<textarea id="notes" rows="3" placeholder="اكتب ملاحظات، توضيحات أو تفاصيل الفواتير..."></textarea>
+<div class="actions no-print">
+<button class="secondary" id="print">طباعة التقرير</button>
+<button class="secondary" id="csv">تصدير الأداءات CSV</button>
+</div>
+<p class="note" id="status" aria-live="polite"></p>
+</section>
+</main>
+<div id="letters" aria-hidden="true"></div>
+<footer>إقامة شمس الشلالات — دفتر حسابات شهري مبسط · <a href="mobile.html" data-ver="mobile">عرض نسخة الهاتف</a></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="app.js?v=12"></script>
+</body>
+</html>
