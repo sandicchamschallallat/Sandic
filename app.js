@@ -17,7 +17,7 @@ async function run(fn){try{await fn()}catch(e){say("خطأ: "+(e.message||e)+" �
 
 let monthKey="",flats=[],S={fee:100,notes:"",paid:new Set(),locked:new Set(),expenses:[]},curUser=null,curRole="";
 const ROLE_AR={syndic:"السانديك",deputy:"نائب السانديك",admin:"المسؤول",owner:"مالك"};
-let isAdmin=false,expFrom=null,expTo=null,expLocked=false;
+let syndicName="",remRows=[],isAdmin=false,expFrom=null,expTo=null,expLocked=false;
 function setWho(name,tail){$("who").textContent=[name,tail].filter(Boolean).join(" — ")}
 
 /* ---------- الدخول والأدوار ---------- */
@@ -131,6 +131,7 @@ async function initStaff(){
  await initGrid();
  await loadFund($("fundStaff"));
  if(isAdmin){jLimit=100;await loadJournal()}
+ try{await loadReminders()}catch(e){console.error(e)}
  if(flats.length)await renderAccount(flats[0].id,$("flatAccount"));
 }
 function fillFlatPick(){
@@ -147,7 +148,8 @@ $("saveOwner").addEventListener("click",()=>run(async()=>{
 }));
 async function loadStaffNames(){
  const rows=ok(await sb.from("profiles").select("id,role,full_name").in("role",isAdmin?["syndic","deputy","admin"]:["syndic","deputy"]).order("role",{ascending:false}));
- $("staffNames").innerHTML=rows.map(r=>`<div><label for="sn-${r.id}">${r.role==="syndic"?"اسم السانديك":r.role==="deputy"?"اسم نائب السانديك":"اسم المسؤول"}</label><input id="sn-${r.id}" data-id="${r.id}" value="${esc(r.full_name||"")}">${isAdmin&&r.id!==curUser?`<button class="secondary" style="margin-top:6px" data-reset="${r.id}">إعادة تعيين كلمة المرور</button>`:""}</div>`).join("");
+ syndicName=(rows.find(r=>r.role==="syndic")||{}).full_name||"";
+ $("staffNames").innerHTML=rows.map(r=>`<div><label for="sn-${r.id}">${r.role==="syndic"?"اسم السانديك":r.role==="deputy"?"اسم نائب السانديك":"اسم المسؤول"}</label><input id="sn-${r.id}" data-id="${r.id}" data-role="${r.role}" value="${esc(r.full_name||"")}">${isAdmin&&r.id!==curUser?`<button class="secondary" style="margin-top:6px" data-reset="${r.id}">إعادة تعيين كلمة المرور</button>`:""}</div>`).join("");
 }
 $("staffNames").addEventListener("click",e=>{
  const b=e.target.closest("[data-reset]");if(!b)return;
@@ -163,6 +165,7 @@ $("staffNames").addEventListener("click",e=>{
 $("staffNames").addEventListener("change",e=>{const i=e.target.closest("input");if(!i)return;run(async()=>{
  const name=i.value.trim();
  ok(await sb.from("profiles").update({full_name:name}).eq("id",i.dataset.id));
+ if(i.dataset.role==="syndic")syndicName=name;
  if(i.dataset.id===curUser)setWho(name,ROLE_AR[curRole]);
  $("staffNameMsg").textContent="تم حفظ الاسم.";
 })});
@@ -238,6 +241,62 @@ async function setAll(full){
 }
 $("markAllPaid").addEventListener("click",()=>{if(confirm("تحديد جميع الشقق مؤدية لهذا الشهر؟"))run(()=>setAll(true))});
 $("clearAllPaid").addEventListener("click",()=>{if(confirm("إلغاء أداء جميع الشقق لهذا الشهر؟"))run(()=>setAll(false))});
+
+/* ---------- رسائل التذكير ---------- */
+async function fetchAllPayments(){
+ const out=[];
+ for(let from=0;;from+=1000){const r=ok(await sb.from("flat_payments").select("flat_id,month").range(from,from+999));out.push(...r);if(r.length<1000)break}
+ return out;
+}
+async function loadReminders(){
+ const [pay,recs]=await Promise.all([fetchAllPayments(),sb.from("month_records").select("month,fee").order("month").then(ok)]);
+ const paid=new Set(pay.map(x=>x.flat_id+"|"+x.month)),fees=Object.fromEntries(recs.map(x=>[x.month,Number(x.fee)]));
+ const months=monthList(),fee={};let last=100;
+ months.forEach(m=>{if(fees[m]!=null)last=fees[m];fee[m]=fees[m]??last});
+ const min=Math.max(2,Math.floor(Number($("remMin").value))||2);
+ const everPaid=new Set(pay.map(x=>x.flat_id)),neverPaid=flats.filter(f=>!everPaid.has(f.id)).length;
+ remRows=flats.filter(f=>everPaid.has(f.id)).map(f=>{const un=months.filter(m=>!paid.has(f.id+"|"+m));return{f,un,due:un.reduce((s,m)=>s+fee[m],0)}})
+  .filter(r=>r.un.length>=min)
+  .sort((a,b)=>b.un.length-a.un.length||a.f.building.localeCompare(b.f.building)||a.f.number-b.f.number);
+ $("remRows").innerHTML=remRows.map(r=>`<tr><td>${esc(r.f.building)}${r.f.number}</td>
+  <td><input data-nm="${r.f.id}" value="${esc(r.f.owner_name)}" placeholder="اكتب اسم المالك" aria-label="اسم مالك الشقة ${esc(r.f.building)}${r.f.number}"></td>
+  <td>${r.un.length}</td><td class="total" style="color:var(--red)">${money(r.due)}</td>
+  <td class="no-print"><button class="secondary" data-pr="${r.f.id}">طباعة</button></td></tr>`).join("")||'<tr><td colspan="5">لا يوجد متأخرون بهذا الشرط.</td></tr>';
+ $("remSummary").textContent=remRows.length+" شقة متأخرة، مجموع المتأخرات "+money(remRows.reduce((s,r)=>s+r.due,0))+" (حتى "+mLabel(months[months.length-1])+"). استُثنيت "+neverPaid+" شقة لم تؤدِّ ولو مرة (غالباً فارغة).";
+}
+function dateAr(){const d=new Date();return d.getDate()+" "+MONTHS[d.getMonth()]+" "+d.getFullYear()}
+function letterHtml(r){
+ const f=r.f,code=esc(f.building)+f.number,name=(f.owner_name||"").trim();
+ return `<div class="letter">
+ <div class="lh"><div><b>إقامة شمس الشلالات</b><br>مكتب السانديك</div><div>التاريخ: ${dateAr()}</div></div>
+ <h3>الموضوع: تذكير بأداء واجبات السانديك المتأخرة</h3>
+ <p>إلى السيد(ة): <b>${name?esc(name):"……………………………………"}</b> — العمارة ${esc(f.building)}، الشقة رقم <b>${f.number}</b> (${code})</p>
+ <p>تحية طيبة وبعد،</p>
+ <p>نذكّركم بأنه، حسب آخر تحديث لحسابات الإقامة بتاريخ ${dateAr()}، لم يُسجَّل في حساب شقتكم أداء واجب السانديك عن <b>${r.un.length}</b> شهراً، وهي:</p>
+ <div class="lm">${r.un.map(m=>`<span>${esc(mLabel(m))}</span>`).join("")}</div>
+ <p>المبلغ الإجمالي المتبقي: <b>${money(r.due)}</b>.</p>
+ <p>نرجو منكم التكرم بتسوية هذه المبالغ في أقرب الآجال وتسليمها للسانديك مقابل وصل. وإن كنتم قد أدّيتموها فعلاً فيرجى إشعارنا مع الإدلاء بالوصل لتصحيح الحساب.</p>
+ <p>وتفضلوا بقبول فائق الاحترام والتقدير.</p>
+ <div class="ls"><div>السانديك: <b>${syndicName?esc(syndicName):"……………………"}</b></div><div>التوقيع والخاتم:<br><br></div></div>
+ </div>`;
+}
+function clearLetters(){document.body.classList.remove("has-letters");$("letters").innerHTML=""}
+function printLetters(rows){
+ if(!rows.length)return;
+ $("letters").innerHTML=rows.map(letterHtml).join("");
+ document.body.classList.add("has-letters");
+ window.print();
+}
+window.addEventListener("afterprint",clearLetters);
+$("remRefresh").addEventListener("click",()=>run(loadReminders));
+$("remMin").addEventListener("change",()=>run(loadReminders));
+$("remPrintAll").addEventListener("click",()=>run(async()=>{await loadReminders();printLetters(remRows)}));
+$("remRows").addEventListener("click",e=>{const b=e.target.closest("[data-pr]");if(!b)return;
+ run(async()=>{const id=Number(b.dataset.pr);await loadReminders();const r=remRows.find(x=>x.f.id===id);if(r)printLetters([r]);else say("هذه الشقة لم تعد متأخرة.")})});
+$("remRows").addEventListener("change",e=>{const i=e.target.closest("[data-nm]");if(!i)return;
+ const f=flats.find(x=>x.id===Number(i.dataset.nm));if(!f)return;
+ const v=i.value.trim();f.owner_name=v;
+ run(async()=>{ok(await sb.from("flats").update({owner_name:v}).eq("id",f.id));fillFlatPick();renderFlats();say("تم حفظ اسم المالك.")})});
 
 /* ---------- جدول السنة ---------- */
 let gridPaid=new Set(),gridLocked=new Set();
@@ -345,7 +404,7 @@ function renderTotals(){
 }
 
 /* ---------- طباعة وتصدير ---------- */
-$("print").addEventListener("click",()=>window.print());
+$("print").addEventListener("click",()=>{clearLetters();window.print()});
 $("csv").addEventListener("click",()=>{
  const rows=[["العمارة","الشقة","المالك","الحالة","المبلغ"]];
  flats.forEach(f=>{const p=S.paid.has(f.id);rows.push([f.building,f.number,f.owner_name,p?"مؤدية":"غير مؤدية",p?S.fee:0])});
