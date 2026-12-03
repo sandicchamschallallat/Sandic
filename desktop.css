@@ -50,3 +50,4 @@ footer{text-align:center;color:#7a8a99;padding:22px;font-size:12.5px}
 
 [hidden]{display:none!important}
 [inert]{opacity:.85}
+.chip:disabled{cursor:not-allowed;filter:none;transform:none}
