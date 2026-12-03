@@ -2,14 +2,21 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script>
+window.addEventListener("error",function(e){
+ if(e.target&&e.target!==window&&(e.target.src||e.target.href)){window.__lastErr="تعذر تحميل الملف: "+(e.target.src||e.target.href).split("/").pop().split("?")[0];return}
+ window.__lastErr=(e.message||"")+(e.filename?" ("+e.filename.split("/").pop().split("?")[0]+":"+e.lineno+")":"");
+},true);
+window.addEventListener("unhandledrejection",function(e){window.__lastErr=String(e.reason&&e.reason.message||e.reason)});
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1d6fa5">
 <title>تدبير السانديك - إقامة شمس الشلالات</title>
-<link rel="stylesheet" href="desktop.css?v=12">
-<link rel="stylesheet" href="mobile.css?v=12">
+<link rel="stylesheet" href="desktop.css?v=13">
+<link rel="stylesheet" href="mobile.css?v=13">
 </head>
 <body data-tab-active="summary">
 <header>
@@ -19,6 +26,11 @@
 <p id="who" style="font-weight:bold"></p>
 <div class="hbtns no-print"><button id="changePw" hidden>تغيير كلمة المرور</button><button id="logout" hidden>تسجيل الخروج</button></div>
 </header>
+<p id="boot" class="note" style="text-align:center;margin:30px 0">جارٍ التحميل...</p>
+<div id="loadErr" class="panel" hidden style="max-width:420px;margin:20px auto;border-color:#f0b6b1">
+<p class="err" id="loadErrMsg"></p>
+<div class="actions"><button id="reloadBtn">إعادة المحاولة</button><button class="secondary" id="resetSession">مسح الجلسة وإعادة المحاولة</button></div>
+</div>
 
 <main id="login" hidden>
 <div class="panel">
@@ -201,6 +213,21 @@
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="app.js?v=12"></script>
+<script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>')</script>
+<script src="app.js?v=13"></script>
+<script>
+(function(){
+ setTimeout(function(){
+  var b=document.getElementById("boot");if(!b||b.hidden)return;
+  b.hidden=true;document.getElementById("loadErr").hidden=false;
+  document.getElementById("loadErrMsg").textContent="تعذر تحميل التطبيق. "+(window.__lastErr||"تحقق من الاتصال بالإنترنت ثم أعد المحاولة.");
+ },7000);
+ document.getElementById("reloadBtn").onclick=function(){location.reload()};
+ document.getElementById("resetSession").onclick=function(){
+  try{Object.keys(localStorage).forEach(function(k){if(k.indexOf("sb-")===0)localStorage.removeItem(k)})}catch(_){}
+  location.reload();
+ };
+})();
+</script>
 </body>
 </html>
